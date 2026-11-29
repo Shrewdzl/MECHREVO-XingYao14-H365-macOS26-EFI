@@ -1,6 +1,6 @@
 # Multi-License Notice
 
-This repository (`strix-point-macos26`) is an aggregation of original software, configuration templates, build scripts, documentation, and upstream-derived driver components. Because different components carry distinct upstream license obligations, **this repository is distributed under a per-module multi-license model**. You must comply with the license applicable to each directory or file you use, modify, or redistribute.
+This repository (`MECHREVO-XingYao14-H365-macOS26-EFI`) is an aggregation of original software, configuration templates, build scripts, documentation, and upstream-derived driver components. Because different components carry distinct upstream license obligations, **this repository is distributed under a per-module multi-license model**. You must comply with the license applicable to each directory or file you use, modify, or redistribute.
 
 ## Per-Module License Map
 
@@ -29,7 +29,7 @@ The MIT License below applies to all original scripts, documentation, tools, EFI
 ```text
 MIT License
 
-Copyright (c) 2026 strix-point-macos26 Contributors
+Copyright (c) 2026 MECHREVO-XingYao14-H365-macOS26-EFI Contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

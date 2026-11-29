@@ -5,7 +5,7 @@
 面向运行 macOS 26 (Tahoe) 的 MECHREVO 星耀 / WUJIE15XA 同类笔记本的完整隐私脱敏 OpenCore 参考配置与 ACPI 表集合。
 
 > **同机型免编译 EFI 下载（GitHub Releases `v1.0-preview`）**：
-> 如果你的机型与参考机完全一致（**机械革命 星耀 14 / Ryzen AI 9 H 365**），无需手动编译 OpenCore 或任何 kext，可直接前往 [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-macos26/releases/tag/v1.0-preview) 下载 `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip`：
+> 如果你的机型与参考机完全一致（**机械革命 星耀 14 / Ryzen AI 9 H 365**），无需手动编译 OpenCore 或任何 kext，可直接前往 [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases/tag/v1.0-preview) 下载 `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip`：
 > 1. 解压并将 `EFI/` 拷贝至 ESP 分区，使用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS)（`MacBookPro16,1`）替换 `EFI/OC/config.plist` 中的个人三码占位符（包内因 Apple 版权排除 `SimpleHDA.kext` 且已默认设为 `Enabled = False`，可直接引导不报错）。
 > 2. 引导进入 macOS 26 后（已预置可移植版 `PhxBringup.kext 1.0.83`），前往 [Shrewdzl/strix-point-radeon-macos Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) 运行 `sudo ./install.sh` 一键部署 Radeon 880M Metal 4 + VCN 4.0.5 核显驱动，再按下方 `pmset` 命令开启 S4 休眠。
 > *（本 Git 源码仓不存放任何二进制文件，开箱即用二进制包统一通过 GitHub Releases 分发。）*
