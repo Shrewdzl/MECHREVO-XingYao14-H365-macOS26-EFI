@@ -1,5 +1,7 @@
 # SimpleHDA & AppleHDAHALPlugIn Self-Build Guide (macOS 26 Tahoe)
 
+English | [简体中文](README_CN.md)
+
 > **Copyright & Licensing Notice**: This repository intentionally contains **zero Apple proprietary binaries** (`SimpleHDA.kext` compiled payload, `AppleHDA.kext` binaries, or `AppleHDAHALPlugIn.bundle`). Users must build `SimpleHDA.kext` locally from open-source `laobamac/SimpleHDA` and obtain Apple audio components exclusively from an official Apple Kernel Debug Kit (KDK) or macOS package downloaded through their own Apple Developer account.
 
 ## Why This Is Needed on macOS 26

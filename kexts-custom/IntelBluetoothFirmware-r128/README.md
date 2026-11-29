@@ -1,5 +1,7 @@
 # IntelBluetoothFirmware S4 Hibernation Resume Patch (`r128`)
 
+English | [简体中文](README_CN.md)
+
 - **Upstream Repository**: [lshbluesky/IntelBluetoothFirmware](https://github.com/lshbluesky/IntelBluetoothFirmware)
 - **Exact Base Commit**: `8190bcc`
 - **License**: GPL-3.0 (see `LICENSE`)

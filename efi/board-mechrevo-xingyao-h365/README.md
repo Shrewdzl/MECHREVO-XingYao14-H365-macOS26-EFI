@@ -1,5 +1,7 @@
 # Board Reference: MECHREVO Xingyao (Ryzen AI 9 H 365 / Strix Point)
 
+English | [简体中文](README_CN.md)
+
 Complete, privacy-sanitized OpenCore reference configuration and ACPI tables for MECHREVO Xingyao / WUJIE15XA-class laptops running macOS 26 (Tahoe).
 
 ## Verified Hardware Baseline

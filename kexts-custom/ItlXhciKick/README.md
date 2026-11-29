@@ -1,5 +1,7 @@
 # ItlXhciKick
 
+English | [简体中文](README_CN.md)
+
 Lightweight IOKit kernel extension that periodically drains AMD Strix Point xHCI transfer event rings (1 ms cadence) to prevent ~2-second USB mouse/keyboard input stalls on macOS 26.
 
 ## Build

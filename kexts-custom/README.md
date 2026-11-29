@@ -1,5 +1,7 @@
 # Custom & Patched Kexts (Source & Diffs Only)
 
+English | [简体中文](README_CN.md)
+
 This directory contains **pure source code, clean upstream diff patches, build scripts, and compliance guides** for Strix Point macOS 26 (Tahoe) kernel extensions.
 
 **Zero proprietary binaries or firmware blobs** are redistributed here: no prebuilt `.kext` binaries, no Apple `SimpleHDA` / `AppleHDAHALPlugIn.bundle` binaries, and no Intel/AMD closed-source firmware blobs.

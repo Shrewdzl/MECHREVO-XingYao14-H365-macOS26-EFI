@@ -1,5 +1,7 @@
 # AppleALC Patch for Realtek ALC256 (`1D05:E004`, Layout 21)
 
+English | [简体中文](README_CN.md)
+
 - **Upstream Repository**: [acidanthera/AppleALC](https://github.com/acidanthera/AppleALC)
 - **Exact Base Commit**: `c44a22f`
 - **License**: BSD-3-Clause (see `LICENSE`)

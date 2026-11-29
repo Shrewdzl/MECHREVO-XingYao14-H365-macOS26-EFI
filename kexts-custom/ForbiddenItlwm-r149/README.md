@@ -1,5 +1,7 @@
 # ForbiddenItlwm + BTLEAdvFixup Patch (`r149`, macOS 26 AirDrop)
 
+English | [简体中文](README_CN.md)
+
 - **Upstream Repository**: [retropineaple/ForbiddenItlwm](https://github.com/retropineaple/ForbiddenItlwm)
 - **Upstream Tag / Exact Commit**: `v0.6.0-beta.4` (`938a8d9` / `938a8d9cdf5e74b70c2a4194d3b3f8d37b82454d`)
 - **License**: GPL-2.0 (see `LICENSE`)

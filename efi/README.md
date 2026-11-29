@@ -1,5 +1,7 @@
 # Strix Point macOS 26 OpenCore EFI Configurations
 
+English | [简体中文](README_CN.md)
+
 This directory provides a two-layer, privacy-sanitized OpenCore configuration layout for AMD Ryzen AI 300 series (**Strix Point**, Zen 5 / RDNA 3.5) laptops running macOS 26 (Tahoe):
 
 | Layer | Directory | Purpose |

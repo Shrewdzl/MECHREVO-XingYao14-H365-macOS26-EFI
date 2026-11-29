@@ -1,5 +1,7 @@
 # Generic AMD Strix Point OpenCore Template (macOS 26)
 
+English | [简体中文](README_CN.md)
+
 This template is a board-agnostic starting point for AMD Ryzen AI 300 series (**Strix Point**) laptops running macOS 26 (Tahoe). Board-specific Insyde ACPI patches, PCI device paths, and audio layout overrides have been removed.
 
 ## Quick Start
