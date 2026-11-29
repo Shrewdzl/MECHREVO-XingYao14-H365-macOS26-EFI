@@ -4,6 +4,12 @@ English | [简体中文](README_CN.md)
 
 Complete, privacy-sanitized OpenCore reference configuration and ACPI tables for MECHREVO Xingyao / WUJIE15XA-class laptops running macOS 26 (Tahoe).
 
+> **Zero-Compile Prebuilt EFI (GitHub Releases `v1.0-preview`)**:
+> For the exact same model (**MECHREVO XingYao 14 / Ryzen AI 9 H 365**), you do **not** need to compile OpenCore or kexts manually—download `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip` directly from [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-macos26/releases/tag/v1.0-preview):
+> 1. Extract and copy `EFI/` to your ESP, then generate unique SMBIOS identifiers (`MacBookPro16,1`) with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) in `EFI/OC/config.plist` (`SimpleHDA.kext` is excluded due to Apple copyright and disabled by default so you can boot immediately).
+> 2. After booting macOS 26 (portable `PhxBringup.kext 1.0.83` is already included), install the Radeon 880M Metal 4 + VCN 4.0.5 iGPU stack in one command via [Shrewdzl/strix-point-radeon-macos Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) (`sudo ./install.sh`), and configure S4 hibernation (`pmset`).
+> *(This git repository stays pure source/config without binaries; use the release archive above for ready-to-boot binaries.)*
+
 ## Verified Hardware Baseline
 
 | Subsystem | Hardware / Identifier | Driver / Configuration |

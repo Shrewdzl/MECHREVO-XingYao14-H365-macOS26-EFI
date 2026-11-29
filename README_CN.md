@@ -6,6 +6,8 @@
 
 面向 **AMD Ryzen AI 9 / Strix Point（Radeon 880M / 890M，RDNA 3.5 GFX1150）** 平台的 macOS 26 Tahoe 开源核显驱动栈、外设补丁集合与双层可移植 OpenCore EFI 模板。
 
+> **同机型免编译 EFI 下载（机械革命 星耀 14 / Ryzen AI 9 H 365）**：可直接前往 [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-macos26/releases/tag/v1.0-preview) 下载开箱即用、全量隐私脱敏的 `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip`（内置 `lenovo-mmio-split` 定制 OpenCore、5 份板级 SSDT、可移植版 `PhxBringup 1.0.83` 与全部开源预编译 kext；`SimpleHDA.kext` 因 Apple 版权排除并默认关闭）。**两步上手**：① 拷贝 `EFI/` 至 ESP 并用 GenSMBIOS（`MacBookPro16,1`）填入个人三码；② 进系统后从 [Shrewdzl/strix-point-radeon-macos Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) 运行 `sudo ./install.sh` 一键部署 Radeon 880M Metal 4 + VCN 4.0.5 核显驱动。
+
 > **只想给其他品牌 Strix Point 机型安装核显驱动？** 请直达独立核显仓 [Shrewdzl/strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos)（含开箱即用的 [GitHub Releases 预编译包](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) 与一键安装脚本）。**实测范围说明**：本机已实测验证开源 EFI、`PhxBringup 1.0.83`（r156 终版：WB GTT Fence、OTG0 VBL 门控、VCN 空闲 BAR0 清零、三模式四档自适应 DVFS 与 VCN 4.0.5 硬编/硬解，22/22 + 29/29 全通）、RADV 去 `BO_HANDLES` 补丁与 CPPC 防锁频修复，`StrixAMDFB 1.9.0` / `PhxAccel` 跨机型泛化补丁已完成编译自检，欢迎多机型实测反馈。
 
 > **重要许可提示**：本仓库采用**分模块多许可模型**。其中 `gpu-driver/kernel/PhxAccel/` 与 `gpu-driver/userspace/NVMTLDriver/` 严格受 **PolyForm Noncommercial License 1.0.0** 约束（禁止任何商业用途），其余模块分别适用 MIT / GPL-2.0 / GPL-3.0 / BSD-3-Clause。详见 [LICENSE](LICENSE) 与 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
@@ -155,10 +157,15 @@ strix-point-macos26/
    ```
    参考 [kexts-custom/SimpleHDA-guide/README_CN.md](kexts-custom/SimpleHDA-guide/README_CN.md) 本地构建 `SimpleHDA.kext`。
 
-### 路径 B：参考机型 `MECHREVO 星耀 H 365`
+### 路径 B：参考机型 `MECHREVO 星耀 14 / Ryzen AI 9 H 365`
 
 如果你的硬件与参考机型（Ryzen AI 9 H 365 10C/20T、Radeon 880M、Insyde BIOS、ALC256 `1D05:E004`、Intel AX210）完全一致：
 
+**方式 B1：同机型免编译 EFI 下载（推荐，两步完成）**
+1. 前往 [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-macos26/releases/tag/v1.0-preview) 下载 `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip`，校验 `SHA256SUMS.txt` 后将 `EFI/` 拷贝至 ESP，并用 GenSMBIOS（`MacBookPro16,1`）替换 `EFI/OC/config.plist` 中的 SMBIOS 占位符；
+2. 引导进入 macOS 26 后，从 [Shrewdzl/strix-point-radeon-macos Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) 运行 `sudo ./install.sh` 一键安装 Radeon 880M 核显驱动栈，并执行 `sudo pmset -a hibernatemode 25 standby 0 autopoweroff 0 tcpkeepalive 0 powernap 0` 开启 S4 休眠；如需内置四扬声器与阵列麦，可选按 [kexts-custom/SimpleHDA-guide/README_CN.md](kexts-custom/SimpleHDA-guide/README_CN.md) 本地自建 `SimpleHDA.kext` 并在 `config.plist` 中启用。
+
+**方式 B2：全源码手动构建**
 1. 直接以 [efi/board-mechrevo-xingyao-h365/config.plist](efi/board-mechrevo-xingyao-h365/config.plist) 及 `efi/board-mechrevo-xingyao-h365/ACPI/` 为起点，参考 [efi/board-mechrevo-xingyao-h365/README_CN.md](efi/board-mechrevo-xingyao-h365/README_CN.md) 替换个人 SMBIOS 三码；
 2. 完成路径 A 中的步骤 3–5（固件拉取、核显驱动编译、上游 kext 拉取与 `SimpleHDA` 本地自建）；
 3. 若需要内置四扬声器 + 阵列麦与 AX210 S4/AirDrop 增强，按 [kexts-custom/README_CN.md](kexts-custom/README_CN.md) 应用对应源码补丁并本地编译。

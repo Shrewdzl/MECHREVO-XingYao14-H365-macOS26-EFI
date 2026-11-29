@@ -6,6 +6,8 @@ English | [简体中文](README_CN.md)
 
 Open-source integrated GPU driver stack, peripheral patch collection, and two-layer portable OpenCore EFI templates for **AMD Ryzen AI 9 / Strix Point (Radeon 880M / 890M, RDNA 3.5 GFX1150)** systems running **macOS 26 (Tahoe)**.
 
+> **Same-Model Zero-Compile EFI Download (`MECHREVO XingYao 14 / Ryzen AI 9 H 365`)**: Download the ready-to-boot, privacy-sanitized `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip` directly from [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-macos26/releases/tag/v1.0-preview) (includes custom `lenovo-mmio-split` OpenCore, 5 board SSDTs, portable `PhxBringup 1.0.83`, and all prebuilt open-source kexts; `SimpleHDA.kext` is excluded by copyright and disabled by default). **Two-step setup**: (1) Copy `EFI/` to your ESP and fill unique SMBIOS identifiers via GenSMBIOS (`MacBookPro16,1`); (2) After booting macOS 26, run `sudo ./install.sh` from [Shrewdzl/strix-point-radeon-macos Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) to install the Radeon 880M Metal 4 + VCN 4.0.5 iGPU stack in one command.
+
 > **Only looking to install the Radeon iGPU driver on another Strix Point brand/model?** Head directly to the standalone GPU driver repository [Shrewdzl/strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos) (includes ready-to-use [GitHub Releases prebuilt packages](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) and a one-command installer). **Verification scope**: The open-source EFI, `PhxBringup 1.0.83` (r156 final: WB GTT Fence, OTG0 VBL gating, VCN idle BAR0 zeroing, 3-mode 4-tier adaptive DVFS, and VCN 4.0.5 hardware encode/decode, passing 22/22 + 29/29 checks), the RADV `BO_HANDLES`-skip patch, and the CPPC clock-lock fix are all hardware-verified on the reference laptop; the cross-device portability patches for `StrixAMDFB 1.9.0` and `PhxAccel` have passed full compilation self-checks, and multi-model community testing feedback is welcome.
 
 > **Important Licensing Notice**: This repository uses a **per-module multi-license model**. Specifically, `gpu-driver/kernel/PhxAccel/` and `gpu-driver/userspace/NVMTLDriver/` are strictly governed by the **PolyForm Noncommercial License 1.0.0** (any commercial use is prohibited), while the remaining modules are licensed under MIT / GPL-2.0 / GPL-3.0 / BSD-3-Clause respectively. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full details.
@@ -155,10 +157,15 @@ Start from the generic template `efi/generic-strix-point/` (see [efi/generic-str
    ```
    Follow [kexts-custom/SimpleHDA-guide/README.md](kexts-custom/SimpleHDA-guide/README.md) to locally build `SimpleHDA.kext`.
 
-### Path B: Reference Laptop (`MECHREVO Xingyao H 365`)
+### Path B: Reference Laptop (`MECHREVO XingYao 14 / Ryzen AI 9 H 365`)
 
 If your hardware exactly matches the reference model (Ryzen AI 9 H 365 10C/20T, Radeon 880M, Insyde BIOS, ALC256 `1D05:E004`, Intel AX210):
 
+**Option B1 — Zero-Compile Prebuilt EFI (Fastest, 2 Steps):**
+1. Download `EFI-mechrevo-xingyao14-h365-v1.0-preview.zip` from [GitHub Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-macos26/releases/tag/v1.0-preview), verify `SHA256SUMS.txt`, copy `EFI/` to your ESP, and replace the placeholder SMBIOS values in `EFI/OC/config.plist` via GenSMBIOS (`MacBookPro16,1`).
+2. Boot macOS 26 and run `sudo ./install.sh` from [Shrewdzl/strix-point-radeon-macos Releases (`v1.0-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) to install the Radeon 880M iGPU stack, then set S4 hibernation (`sudo pmset -a hibernatemode 25 standby 0 autopoweroff 0 tcpkeepalive 0 powernap 0`). For internal quad speakers + DMIC, optionally build `SimpleHDA.kext` via [kexts-custom/SimpleHDA-guide/README.md](kexts-custom/SimpleHDA-guide/README.md) and enable it in `config.plist`.
+
+**Option B2 — Build Everything from Source:**
 1. Start directly from [efi/board-mechrevo-xingyao-h365/config.plist](efi/board-mechrevo-xingyao-h365/config.plist) and `efi/board-mechrevo-xingyao-h365/ACPI/`, following [efi/board-mechrevo-xingyao-h365/README.md](efi/board-mechrevo-xingyao-h365/README.md) to replace the placeholder SMBIOS identifiers;
 2. Complete Steps 3–5 from Path A (firmware fetch, iGPU driver build, upstream kexts, and local `SimpleHDA` build);
 3. For quad speakers + internal DMIC array and AX210 S4/AirDrop enhancements, follow [kexts-custom/README.md](kexts-custom/README.md) to apply the source patches and build locally.
