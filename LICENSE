@@ -1,0 +1,51 @@
+# Multi-License Notice
+
+This repository (`strix-point-macos26`) is an aggregation of original software, configuration templates, build scripts, documentation, and upstream-derived driver components. Because different components carry distinct upstream license obligations, **this repository is distributed under a per-module multi-license model**. You must comply with the license applicable to each directory or file you use, modify, or redistribute.
+
+## Per-Module License Map
+
+| Path / Module | License | Key Obligation / Reference |
+|---|---|---|
+| Top-level docs (`README.md`, `PORTING_GUIDE.md`, `THIRD_PARTY_NOTICES.md`), `tools/`, `efi/`, `gpu-driver/scripts/`, `gpu-driver/launchd/`, `gpu-driver/userspace/phxhdmi/`, `gpu-driver/userspace/StrixVCNDecoder/`, `gpu-driver/userspace/libvcnvt/`, `gpu-driver/userspace/phxwake_fast/`, `gpu-driver/userspace/vcn_settle/`, `gpu-driver/userspace/icon_warmup/`, `gpu-driver/userspace/regdump96/`, `kexts-custom/ItlXhciKick/`, `kexts-custom/PhxSleepPolicy/`, `kexts-custom/SimpleHDA-guide/` | **MIT License** | Full text included below |
+| `gpu-driver/kernel/PhxAccel/` | **PolyForm Noncommercial License 1.0.0** | **Strictly Noncommercial.** See `gpu-driver/kernel/PhxAccel/LICENSE.PolyForm-NC`.<br>`Required Notice: Copyright (c) 2026 NullMoth Systems (https://nullmothsystems.com)` |
+| `gpu-driver/userspace/NVMTLDriver/` | **PolyForm Noncommercial License 1.0.0** | **Strictly Noncommercial.** See `gpu-driver/userspace/NVMTLDriver/LICENSE`.<br>`Required Notice: Copyright (c) 2026 NullMoth Systems (https://nullmothsystems.com)` |
+| `kexts-custom/ForbiddenItlwm-r149/` | **GNU General Public License v2.0 (GPL-2.0)** | See `kexts-custom/ForbiddenItlwm-r149/LICENSE` |
+| `kexts-custom/IntelBluetoothFirmware-r128/` | **GNU General Public License v3.0 (GPL-3.0)** | See `kexts-custom/IntelBluetoothFirmware-r128/LICENSE` |
+| `kexts-custom/AppleALC-1D05E004/` | **BSD 3-Clause License** | See `kexts-custom/AppleALC-1D05E004/LICENSE` |
+| StrixArc / nullarc derived modules (`gpu-driver/kernel/PhxBringup/`, `gpu-driver/kernel/StrixAMDFB/`, `gpu-driver/userspace/mesboot/`, `gpu-driver/common/include/`, `gpu-driver/userspace/mesa-patches/`) | **MIT / GPL-2.0-only** (plus BSD-3-Clause / MIT per file headers) | Retains upstream StrixArc / nullarc / Mesa / Cobalt64 licensing; see `THIRD_PARTY_NOTICES.md` |
+
+## Mandatory Noncommercial Restriction Notice
+
+`gpu-driver/kernel/PhxAccel/` and `gpu-driver/userspace/NVMTLDriver/` are derived from NullMoth Systems software and are governed exclusively by the **PolyForm Noncommercial License 1.0.0** (`https://polyformproject.org/licenses/noncommercial/1.0.0`). Commercial use of those directories or any derivative works thereof is prohibited.
+
+Required Notice: Copyright (c) 2026 NullMoth Systems (https://nullmothsystems.com)
+
+---
+
+## MIT License (Original Components)
+
+The MIT License below applies to all original scripts, documentation, tools, EFI configuration templates, and self-authored components listed in the MIT row of the Per-Module License Map above.
+
+```text
+MIT License
+
+Copyright (c) 2026 strix-point-macos26 Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -1,0 +1,34 @@
+# macOS metadata
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+
+# Build outputs and compiled binaries
+build/
+**/build/
+*.o
+*.d
+*.a
+*.so
+*.dylib
+*.kext/
+*.bundle/
+*.dSYM/
+
+# Firmware and raw EDID binary blobs
+*.bin
+fw/
+**/fw/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+*.swo
+*~
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
