@@ -281,10 +281,10 @@ def check_licenses(repo_root):
 
 def check_doc_links(repo_root):
     findings = []
-    doc_names = ("README.md", "PORTING_GUIDE.md")
+    doc_names = ("README.md", "docs/PORTING.md")
     checked_links = 0
     known_prefixes = ("efi/", "gpu-driver/", "kexts-custom/", "tools/")
-    top_files = {"README.md", "PORTING_GUIDE.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore"}
+    top_files = {"README.md", "docs/PORTING.md", "LICENSE", "THIRD_PARTY_NOTICES.md", ".gitignore"}
     md_link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     code_span_re = re.compile(r"`([^`\n]+)`")
     for doc_name in doc_names:
@@ -318,7 +318,7 @@ def check_doc_links(repo_root):
                 candidate = repo_root / token.rstrip("/")
                 if not candidate.exists():
                     findings.append(f"{doc_name}: missing backticked path -> {token}")
-    detail_msg = f"checked {checked_links} local links/paths in README.md & PORTING_GUIDE.md; broken={len(findings)}"
+    detail_msg = f"checked {checked_links} local links/paths in README.md & docs/PORTING.md; broken={len(findings)}"
     return len(findings) == 0, detail_msg, findings
 
 

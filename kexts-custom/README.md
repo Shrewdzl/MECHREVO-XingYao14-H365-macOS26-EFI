@@ -1,16 +1,16 @@
-# Custom & Patched Kexts (Source & Diffs Only)
+# Custom and Patched Kexts
 
 English | [简体中文](README_CN.md)
 
-This directory contains **pure source code, clean upstream diff patches, build scripts, and compliance guides** for Strix Point macOS 26 (Tahoe) kernel extensions.
+Source code and patches for the kexts this EFI needs beyond the standard upstream set. No prebuilt kexts, Apple binaries or firmware are stored here; the release EFI contains the built kexts.
 
-**Zero proprietary binaries or firmware blobs** are redistributed here: no prebuilt `.kext` binaries, no Apple `SimpleHDA` / `AppleHDAHALPlugIn.bundle` binaries, and no Intel/AMD closed-source firmware blobs.
-
-| Directory | Type | Upstream Base / Commit | License | Purpose |
+| Directory | Type | Upstream base | License | Purpose |
 |---|---|---|---|---|
-| `ItlXhciKick/` | Original source | Self-authored | Project default | AMD xHCI 1 ms transfer event drain (eliminates ~2 s USB HID lag) |
-| `PhxSleepPolicy/` | Original source | Self-authored | Project default | Forces S4 hibernation on Modern Standby-only Phoenix/Strix Point laptops |
-| `AppleALC-1D05E004/` | Unified diff patch | `acidanthera/AppleALC` @ `c44a22f` | BSD-3-Clause | Realtek ALC256 (`1D05:E004`) layout 21 speaker + internal microphone support |
-| `ForbiddenItlwm-r149/` | Unified diff patch | `retropineaple/ForbiddenItlwm` `v0.6.0-beta.4` @ `938a8d9` | GPL-2.0 | macOS 26 native Intel Wi-Fi + bidirectional AWDL AirDrop (`ForbiddenItlwm` + `BTLEAdvFixup`) |
-| `IntelBluetoothFirmware-r128/` | Unified diff patch | `lshbluesky/IntelBluetoothFirmware` @ `8190bcc` | GPL-3.0 | Intel AX210 Bluetooth S4 hibernation resume stability fix |
-| `SimpleHDA-guide/` | Build guide only | `laobamac/SimpleHDA` + user Apple KDK | Guide only | Legal local self-build instructions for `SimpleHDA.kext` & `AppleHDAHALPlugIn.bundle` |
+| [`ItlXhciKick/`](ItlXhciKick/README.md) | Original | — | Project default | Drains AMD xHCI event rings every 1 ms; fixes ~2 s USB mouse/keyboard stalls |
+| [`PhxSleepPolicy/`](PhxSleepPolicy/README.md) | Original | — | Project default | Forces S4 hibernation on Modern-Standby-only laptops |
+| [`AppleALC-1D05E004/`](AppleALC-1D05E004/README.md) | Patch | `acidanthera/AppleALC` @ `c44a22f` | BSD-3-Clause | ALC256 (`1D05:E004`) layout 21: speakers and internal microphone |
+| [`ForbiddenItlwm-r149/`](ForbiddenItlwm-r149/README.md) | Patch | `retropineaple/ForbiddenItlwm` `v0.6.0-beta.4` @ `938a8d9` | GPL-2.0 | Intel Wi-Fi on macOS 26 and two-way AirDrop (`ForbiddenItlwm` + `BTLEAdvFixup`) |
+| [`IntelBluetoothFirmware-r128/`](IntelBluetoothFirmware-r128/README.md) | Patch | `lshbluesky/IntelBluetoothFirmware` @ `8190bcc` | GPL-3.0 | Intel AX210 Bluetooth recovery after hibernation |
+| [`SimpleHDA-guide/`](SimpleHDA-guide/README.md) | Guide | `laobamac/SimpleHDA` + your Apple KDK | — | How to build `SimpleHDA.kext` yourself |
+
+Build commands are summarised in [docs/BUILD.md](../docs/BUILD.md#2-custom-kexts).

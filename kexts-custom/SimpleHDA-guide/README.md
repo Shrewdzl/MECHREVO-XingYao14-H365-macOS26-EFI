@@ -1,39 +1,36 @@
-# SimpleHDA & AppleHDAHALPlugIn Self-Build Guide (macOS 26 Tahoe)
+# Building SimpleHDA Yourself (macOS 26)
 
 English | [简体中文](README_CN.md)
 
-> **Copyright & Licensing Notice**: This repository intentionally contains **zero Apple proprietary binaries** (`SimpleHDA.kext` compiled payload, `AppleHDA.kext` binaries, or `AppleHDAHALPlugIn.bundle`). Users must build `SimpleHDA.kext` locally from open-source `laobamac/SimpleHDA` and obtain Apple audio components exclusively from an official Apple Kernel Debug Kit (KDK) or macOS package downloaded through their own Apple Developer account.
+> [!NOTE]
+> This repository contains no Apple binaries (`SimpleHDA.kext` build output, `AppleHDA` binaries or `AppleHDAHALPlugIn.bundle`). Build `SimpleHDA.kext` from the open-source [laobamac/SimpleHDA](https://github.com/laobamac/SimpleHDA) and obtain Apple's audio components only from your own Apple Developer download or a macOS installer you legally own.
 
-## Why This Is Needed on macOS 26
+## Why
 
-Starting with macOS 26 (Tahoe), Apple removed legacy `AppleHDA` kernel drivers from the system image. `laobamac/SimpleHDA` is an open-source Lilu-based loader that restores the native AppleHDA audio stack in memory without modifying the sealed system volume or rebuilding AuxKC, allowing standard `AppleALC.kext` layout injection (`alcid=XX`) to continue working.
+macOS 26 no longer ships the `AppleHDA` kernel driver. SimpleHDA is an open-source Lilu plugin that loads the AppleHDA stack in memory without modifying the sealed system volume, so AppleALC layouts (`alcid=XX`) keep working.
 
-## Step 1: Obtain Official Apple KDK / macOS 15 Audio Components
+## 1. Get the Apple Components
 
-1. Sign in to [Apple Developer Downloads](https://developer.apple.com/download/all/) and download a macOS 15 (Sequoia) **Kernel Debug Kit (KDK)** (or extract from an official macOS 15 installer you legally possess).
-2. Follow the exact extraction instructions in `laobamac/SimpleHDA` to locate:
-   - The `AppleHDA` family Mach-O binaries from the KDK (`IOHDAFamily`, `AppleHDAController`, `AppleHDAHardwareConfigDriver`, `DspFuncLib`, `AppleHDA`).
-   - Apple-signed `AppleHDAHALPlugIn.bundle` (for `/Library/Audio/Plug-Ins/HAL/`).
+1. From [Apple Developer Downloads](https://developer.apple.com/download/all/), download a macOS 15 (Sequoia) **Kernel Debug Kit**, or use a macOS 15 installer you own.
+2. Following the SimpleHDA instructions, extract the AppleHDA family binaries (`IOHDAFamily`, `AppleHDAController`, `AppleHDAHardwareConfigDriver`, `DspFuncLib`, `AppleHDA`) and the Apple-signed `AppleHDAHALPlugIn.bundle`.
 
-## Step 2: Build `SimpleHDA.kext` Locally from Source
+## 2. Build `SimpleHDA.kext`
 
 ```bash
 git clone https://github.com/laobamac/SimpleHDA.git
 cd SimpleHDA
-# Follow the upstream README to supply your legally obtained Apple KDK / AppleHDA inputs
-# and compile SimpleHDA.kext locally.
+# follow the upstream README to supply the Apple inputs and build
 ```
 
-Copy your locally built `SimpleHDA.kext` into `EFI/OC/Kexts/` and ensure `SimpleHDA.kext` is placed after `Lilu.kext` and `AppleALC.kext` in `EFI/OC/config.plist -> Kernel -> Add`.
+Copy `SimpleHDA.kext` to `EFI/OC/Kexts/`, after `Lilu.kext` and `AppleALC.kext` in `Kernel → Add`, and enable it.
 
-## Step 3: Install `AppleHDAHALPlugIn.bundle`
+## 3. Install `AppleHDAHALPlugIn.bundle`
 
-Install your legally extracted, Apple-signed `AppleHDAHALPlugIn.bundle` into `/Library/Audio/Plug-Ins/HAL/` with root ownership (`root:wheel`, `0755`), then restart `coreaudiod` or reboot.
+Copy it to `/Library/Audio/Plug-Ins/HAL/` with owner `root:wheel` and mode `0755`, then reboot (or restart `coreaudiod`).
 
-## OpenCore Prerequisites & Emergency Toggle
+## OpenCore Checklist
 
-Verify the following settings in `EFI/OC/config.plist`:
-- `Kernel -> Quirks -> DisableLinkeditJettison = true`
-- `Lilu.kext` (1.7.2+) and `AppleALC.kext` (1.9.8+) enabled before `SimpleHDA.kext`
-- `alcid=XX` in `boot-args` (e.g., `alcid=21` for MECHREVO Xingyao ALC256 `1D05:E004`)
-- **Emergency disable flag**: Add `-shdaoff` to `boot-args` if you ever need to disable `SimpleHDA` at boot without modifying `config.plist`.
+- `Kernel → Quirks → DisableLinkeditJettison = true`
+- `Lilu.kext` 1.7.2+ and `AppleALC.kext` 1.9.8+ load before `SimpleHDA.kext`
+- `alcid=XX` in `boot-args` (`alcid=21` on the MECHREVO XingYao 14)
+- To disable SimpleHDA without changing its kext entry, add `-shdaoff` to `boot-args`

@@ -1,39 +1,36 @@
-# SimpleHDA 与 AppleHDAHALPlugIn 合规本地自建指南（macOS 26 Tahoe）
+# 自行编译 SimpleHDA（macOS 26）
 
 [English](README.md) | 简体中文
 
-> **版权与许可声明**：本仓库刻意做到**零 Apple 闭源二进制分发**（不包含任何 `SimpleHDA.kext` 编译产物、`AppleHDA.kext` 二进制或 `AppleHDAHALPlugIn.bundle`）。用户须在本地从开源项目 `laobamac/SimpleHDA` 自行构建 `SimpleHDA.kext`，并仅通过个人 Apple Developer 账号下载的官方 Apple Kernel Debug Kit (KDK) 或合法持有的 macOS 安装包获取 Apple 音频组件。
+> [!NOTE]
+> 本仓库不含任何 Apple 二进制（`SimpleHDA.kext` 编译产物、`AppleHDA` 二进制或 `AppleHDAHALPlugIn.bundle`）。请从开源项目 [laobamac/SimpleHDA](https://github.com/laobamac/SimpleHDA) 自行编译 `SimpleHDA.kext`，Apple 音频组件只从你自己的 Apple Developer 下载或合法持有的 macOS 安装器中获取。
 
-## 为什么 macOS 26 需要此方案
+## 为什么需要
 
-从 macOS 26 (Tahoe) 起，Apple 从系统镜像中移除了传统 `AppleHDA` 内核驱动。`laobamac/SimpleHDA` 是一款基于 Lilu 的开源加载器，可在不破坏密封系统卷（SSV）且不重建 AuxKC 的前提下在内存中恢复原生 AppleHDA 音频栈，从而让标准的 `AppleALC.kext` 布局注入（`alcid=XX`）继续正常工作。
+macOS 26 不再附带 `AppleHDA` 内核驱动。SimpleHDA 是一个开源 Lilu 插件，可在不修改密封系统卷的情况下在内存中加载 AppleHDA 音频栈，使 AppleALC 布局（`alcid=XX`）继续可用。
 
-## 步骤 1：获取官方 Apple KDK / macOS 15 音频组件
+## 1. 获取 Apple 组件
 
-1. 登录 [Apple Developer Downloads](https://developer.apple.com/download/all/) 并下载 macOS 15 (Sequoia) **Kernel Debug Kit (KDK)**（或从你合法持有的官方 macOS 15 安装器中提取）。
-2. 严格按照 `laobamac/SimpleHDA` 的提取说明准备以下文件：
-   - 来自 KDK 的 `AppleHDA` 家族 Mach-O 二进制（`IOHDAFamily`、`AppleHDAController`、`AppleHDAHardwareConfigDriver`、`DspFuncLib`、`AppleHDA`）。
-   - Apple 官方签名的 `AppleHDAHALPlugIn.bundle`（用于安装至 `/Library/Audio/Plug-Ins/HAL/`）。
+1. 在 [Apple Developer Downloads](https://developer.apple.com/download/all/) 下载 macOS 15 (Sequoia) **Kernel Debug Kit**，或使用你持有的 macOS 15 安装器。
+2. 按 SimpleHDA 的说明提取 AppleHDA 系列二进制（`IOHDAFamily`、`AppleHDAController`、`AppleHDAHardwareConfigDriver`、`DspFuncLib`、`AppleHDA`）以及 Apple 签名的 `AppleHDAHALPlugIn.bundle`。
 
-## 步骤 2：从源码本地构建 `SimpleHDA.kext`
+## 2. 编译 `SimpleHDA.kext`
 
 ```bash
 git clone https://github.com/laobamac/SimpleHDA.git
 cd SimpleHDA
-# 按照上游 README 提供你合法获取的 Apple KDK / AppleHDA 输入文件，
-# 并在本地编译 SimpleHDA.kext。
+# 按上游 README 提供 Apple 组件并编译
 ```
 
-将本地构建好的 `SimpleHDA.kext` 复制到 `EFI/OC/Kexts/`，并确保在 `EFI/OC/config.plist -> Kernel -> Add` 中位于 `Lilu.kext` 和 `AppleALC.kext` 之后。
+将 `SimpleHDA.kext` 复制到 `EFI/OC/Kexts/`，在 `Kernel → Add` 中排在 `Lilu.kext` 与 `AppleALC.kext` 之后，并启用。
 
-## 步骤 3：安装 `AppleHDAHALPlugIn.bundle`
+## 3. 安装 `AppleHDAHALPlugIn.bundle`
 
-将合法提取的 Apple 官方签名 `AppleHDAHALPlugIn.bundle` 安装至 `/Library/Audio/Plug-Ins/HAL/`，设置属主为 `root:wheel`、权限为 `0755`，然后重启 `coreaudiod` 或重启系统。
+复制到 `/Library/Audio/Plug-Ins/HAL/`，属主 `root:wheel`、权限 `0755`，然后重启（或重启 `coreaudiod`）。
 
-## OpenCore 前置配置与应急关闭开关
+## OpenCore 检查清单
 
-确认 `EFI/OC/config.plist` 中已设置以下选项：
-- `Kernel -> Quirks -> DisableLinkeditJettison = true`
-- `Lilu.kext`（1.7.2+）与 `AppleALC.kext`（1.9.8+）启用且排在 `SimpleHDA.kext` 之前
-- `boot-args` 中包含 `alcid=XX`（例如 MECHREVO 星耀 ALC256 `1D05:E004` 使用 `alcid=21`）
-- **应急关闭开关**：若在引导阶段需临时禁用 `SimpleHDA` 而不想修改 `config.plist`，可在 `boot-args` 中追加 `-shdaoff`。
+- `Kernel → Quirks → DisableLinkeditJettison = true`
+- `Lilu.kext` 1.7.2+ 与 `AppleALC.kext` 1.9.8+ 先于 `SimpleHDA.kext` 加载
+- `boot-args` 中有 `alcid=XX`（机械革命 星耀 14 为 `alcid=21`）
+- 如需禁用 SimpleHDA 而不改动其 kext 条目，在 `boot-args` 中加入 `-shdaoff`
