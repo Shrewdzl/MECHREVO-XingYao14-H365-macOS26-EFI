@@ -64,7 +64,7 @@ acpi=0x01040000 -amfipassbeta ipc_control_port_options=0 phxdebug=1
 |---|---|
 | Verbose boot and panic symbols | `-v keepsyms=1` |
 | Audio layout (AppleALC) | `alcid=XX` |
-| Intel Wi-Fi with two-way AirDrop (`ForbiddenItlwm` + `BTLEAdvFixup`) | `-btlfxallowanyaddr -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexmulti -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 itlwm_lqmint=15` |
+| Intel Wi-Fi with two-way AirDrop & wireless Instant Hotspot (`ForbiddenItlwm 0.7.0-beta.3` + `BTLEAdvFixup 0.9.12` + `BlueToolFixup 2.7.3`) | `keepsyms=1 -btlfxallowanyaddr -btlfxa2dpcheck -btleadv itlwm_lqmint=15 -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist -itlwmwpa3` |
 | Relaxed AMFI for unsigned local tools | `amfi=0x80 amfi_get_out_of_my_way=0x1` (only if needed; `AMFIPass` is preferred) |
 
 Relaxing AMFI lowers system security. It is needed to load the GPU userspace components, which are not signed by Apple.

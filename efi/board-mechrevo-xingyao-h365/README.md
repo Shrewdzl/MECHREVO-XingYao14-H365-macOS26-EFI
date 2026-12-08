@@ -31,7 +31,7 @@ OpenCore configuration and ACPI tables for this model, in source form. For a rea
 | Device | Configuration |
 |---|---|
 | CPU | AMD Vanilla `Kernel → Patch` entries 0–3 set to 10 cores (`0x0A`); `RestrictEvents` for the CPU name |
-| Audio | `layout-id = <15000000>` (layout 21) / `alcid=21`, patched `AppleALC`. `SimpleHDA.kext` is **enabled** in this `config.plist` (it expects your self-built kext); the release EFI ships it disabled |
+| Audio | `layout-id = <15000000>` (layout 21) / `alcid=21`, patched `AppleALC`. `SimpleHDA.kext` is **disabled** by default in both this `config.plist` and the release EFI so it boots out of the box; set `Enabled = true` after adding your self-built `SimpleHDA.kext` |
 | Wi-Fi | Intel AX210 at `PciRoot(0x0)/Pci(0x2,0x3)/Pci(0x0,0x0)` with `built-in = <01>` |
 | Touchpad | Goodix GXTP5100 (`\_SB.I2CA.TPDG`) on `AMDI0030` GPIO pin 8 |
 | Sleep | No firmware S3; `SSDT-S3-FAKE` + `PhxSleepPolicy.kext` + `hibernatemode 25` |

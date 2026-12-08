@@ -24,7 +24,7 @@
 			</dict>
 			<dict>
 				<key>Comment</key>
-				<string>Fake _S3 for Darwin S4 hibernation (r126)</string>
+				<string>Fake _S3 for Darwin S4 hibernation</string>
 				<key>Enabled</key>
 				<true/>
 				<key>Path</key>

@@ -12,7 +12,32 @@ English | [简体中文](README_CN.md)
 OpenCore EFI for running macOS 26 (Tahoe) on the **MECHREVO XingYao 14 with AMD Ryzen AI 9 H 365 and Radeon 880M**, including GPU acceleration through the open-source [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos) driver. A generic template and porting guide for other Strix Point laptops and Mini PCs are included.
 
 > [!WARNING]
-> Preview release. The board EFI is made for this exact model only. Keep a working backup EFI on a USB drive.
+> Preview release (`v1.1-preview`). The prebuilt board EFI is for this exact model only. Always keep a working backup EFI on a USB drive.
+
+## 3-Step Out-of-the-Box Quick Start (Zero Compilation)
+
+For **MECHREVO XingYao 14 (Ryzen AI 9 H 365)** owners, no compilation is required:
+
+1. **Copy `EFI/`**: Download `EFI-mechrevo-xingyao14-h365-v1.1-preview.zip` from [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases), unzip it, and copy the `EFI/` folder directly to your macOS 26 USB installer or internal EFI partition.
+2. **Set 4 BIOS options**: Disable `Secure Boot` and `Fast Boot`, set `UMA Frame Buffer Size` to `Auto` or `4 GB` (see table below), and boot macOS 26.
+3. **Finish in macOS with one command**: Open Terminal inside the unzipped folder and run:
+   ```bash
+   ./PostInstall/install_gpu.sh
+   ```
+   This automatically downloads (or uses a local copy of) `strix-point-radeon-macos-v1.1-preview.tar.gz`, verifies its SHA-256, installs the Radeon 880M GPU driver, and configures S4 hibernation. Then generate your own `MacBookPro16,1` serials with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) before signing in to Apple services.
+
+Full walkthrough: **[docs/INSTALL.md](docs/INSTALL.md)**.
+
+**Different Strix Point laptop or Mini PC?** Do not use the board EFI. Start from the generic template and read [docs/PORTING.md](docs/PORTING.md). If you only need the GPU driver, go directly to [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos).
+
+## Required BIOS Settings
+
+| Setting | Value | Notes |
+|---|---|---|
+| Secure Boot | `Disabled` | Required for OpenCore |
+| Fast Boot | `Disabled` | Ensures full hardware & USB initialization |
+| UMA Frame Buffer Size | `Auto` or `4 GB` | Recommended for Radeon 880M |
+| SVM / Virtualization | `Optional` | Does not conflict with this EFI |
 
 ## Hardware
 
@@ -23,55 +48,48 @@ OpenCore EFI for running macOS 26 (Tahoe) on the **MECHREVO XingYao 14 with AMD 
 | Display | 2880×1800 120 Hz OLED | `StrixAMDFB` (part of the GPU driver) |
 | Firmware | InsydeH2O UEFI, Modern Standby (S0ix) only, TongFang chassis | Custom OpenCore with `lenovo-mmio-split` patch |
 | Audio | Realtek ALC256 (subsystem `1D05:E004`) | Patched `AppleALC` (layout 21) + self-built `SimpleHDA` |
-| Wi-Fi / Bluetooth | Intel AX210 | Patched `ForbiddenItlwm`, `IntelBluetoothFirmware`, `BlueToolFixup`, `BTLEAdvFixup` |
+| Wi-Fi / Bluetooth | Intel AX210 | `ForbiddenItlwm` `0.7.0-beta.3`, `BTLEAdvFixup` `0.9.12`, `BlueToolFixup` `2.7.3`, `IntelBluetoothFirmware` `2.5.3` (2026-09-23 AX210 fw) |
 | Touchpad | Goodix GXTP5100 (I2C HID) | `VoodooI2C`, `VoodooI2CHID` |
 | Keyboard | PS/2 | `VoodooPS2Controller` |
 | USB | AMD xHCI | `ItlXhciKick` (fixes input lag) |
-| SMBIOS | `MacBookPro16,1` | — |
+| SMBIOS | `MacBookPro16,1` | Sanitized placeholders included; replace before signing in to Apple ID |
 
 ## Status
 
 | Feature | Status | Notes |
 |---|---|---|
-| GPU acceleration (Metal), 120 Hz desktop | ✅ | Requires the GPU driver install after first boot |
-| Hardware video decode and encode | ✅ | H.264, HEVC, VP9 (decode), AV1; 8/10-bit, HDR10 |
+| GPU acceleration (Metal), 120 Hz desktop | ✅ | Installed via `./PostInstall/install_gpu.sh` after first boot |
+| Hardware video decode and encode | ✅ | H.264, HEVC, VP9 (decode), AV1; 8/10-bit, HDR10; Chrome / x.com hardware decode fixed |
+| macOS OTA automatic GPU recovery | ✅ | `phxboot.sh` automatically backs up and restores `PhxGPU` if a macOS update clears it |
 | Internal display brightness slider | ✅ | |
-| External HDMI (up to 4K60 / 1440p120) | ✅ | Off by default; enable with the driver installer's `--with-hdmi` |
+| External HDMI (up to 4K60 / 1440p120) | ✅ | Off by default; enable with `./PostInstall/install_gpu.sh --with-hdmi` |
 | Hibernation (S4) and wake | ✅ | No S3 on this firmware; sleep is forced to S4. GPU is rebuilt in about 1 s |
 | CPU power management | ✅ | Includes a fix for the CPU staying at 2.0 GHz after boot or wake |
-| Wi-Fi 6E | ✅ | |
-| Bluetooth (including after wake) | ✅ | |
-| AirDrop (both directions) | ✅ | Tested through a normal 5 GHz router; channel 149 / 80 MHz recommended |
-| Internal speakers and microphone | ✅ | Needs a self-built `SimpleHDA.kext` (not included for copyright reasons) |
-| Touchpad, USB input | ✅ | |
-| Keyboard | ✅ | |
+| Wi-Fi 6E (WPA2 / WPA3-Personal) | ✅ | Streamlined `ForbiddenItlwm 0.7.0-beta.3` with S4 sleep guard |
+| Bluetooth (wake + Fast-Connect audio) | ✅ | `IntelBluetoothFirmware 2.5.3` (2026-09-23 fw) + `BlueToolFixup 2.7.3` (`-btlfxa2dpcheck`) |
+| AirDrop (both directions) | ✅ | Built-in AWDL defaults + fast BLE discovery; 5 GHz channel 149 / 80 MHz recommended |
+| Wireless Instant Hotspot (iPhone hotspot) | ✅ | Pure wireless Instant Hotspot enabled via `BTLEAdvFixup 0.9.12` (`-btleadvlocalkeys -btleadvirklist`) |
+| Internal speakers and microphone | ✅ | Needs a self-built `SimpleHDA.kext` (not included for copyright reasons; disabled by default so EFI boots directly) |
+| Touchpad, USB input, keyboard | ✅ | |
 | Battery status, camera | ⚠️ | Drivers configured; not individually documented as tested yet |
 | Fn+F1 / Fn+F2 brightness keys | ⚠️ | Mapped through `SSDT-FnKeys`; status not confirmed |
 | 3.5 mm headphone jack / headset mic | ⚠️ | Configured in the audio layout, not tested |
 | HDMI audio, HDMI 2.1 FRL, USB-C display output | ❌ | Not implemented in the GPU driver |
 | Fingerprint reader | ❌ | No macOS driver |
-| Instant Hotspot without a cable | ❌ | Not possible with non-Apple Wi-Fi |
 | Dolby Vision | ❌ | SDR and HDR10 only |
 
-## Quick Start
+## SMBIOS Replacement (GenSMBIOS)
 
-1. Download `EFI-mechrevo-xingyao14-h365-<version>.zip` from [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases) and verify it.
-2. Set the BIOS options and fill in your own SMBIOS serials.
-3. Boot macOS 26, then install the GPU driver from [strix-point-radeon-macos Releases](https://github.com/Shrewdzl/strix-point-radeon-macos/releases).
-4. Enable hibernation.
-
-Step-by-step instructions: **[docs/INSTALL.md](docs/INSTALL.md)**.
-
-**Different Strix Point laptop or Mini PC?** Do not use the board EFI. Start from the generic template and read [docs/PORTING.md](docs/PORTING.md). If you only need the GPU driver, go directly to [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos).
+The prebuilt `EFI/OC/config.plist` ships with valid sanitized placeholders so you can boot straight into the macOS installer and desktop first. **Before signing in to Apple ID / iCloud**, run [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) for `MacBookPro16,1` and replace `SystemSerialNumber`, `MLB`, `SystemUUID`, and `ROM` under `PlatformInfo → Generic`. See [docs/INSTALL.md](docs/INSTALL.md#3-fill-in-your-own-smbios).
 
 ## Documentation
 
 | Document | Contents |
 |---|---|
-| [Installation](docs/INSTALL.md) | BIOS settings, release EFI, SMBIOS, GPU driver, hibernation, audio |
+| [Installation](docs/INSTALL.md) | BIOS settings, release EFI, one-command GPU install, SMBIOS, hibernation, audio |
 | [Porting](docs/PORTING.md) | Generic template, CPU cores, ACPI, boot-args, audio and Wi-Fi on other machines |
 | [Building from source](docs/BUILD.md) | GPU driver, patched kexts, upstream kexts, OpenCore |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | Boot problems, display, HDMI, recovery |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | Boot problems, display, HDMI, Wi-Fi/BT, OTA tips, recovery |
 | [Board reference](efi/board-mechrevo-xingyao-h365/README.md) | ACPI tables, ACPI patches and quirks of this model |
 | [Custom kexts](kexts-custom/README.md) | Patched and original kexts used by this EFI |
 
@@ -87,12 +105,14 @@ docs/                            Guides
 tools/                           Release audit script
 ```
 
-The repository contains source and configuration only. Ready-to-boot binaries are published as release archives.
+The repository contains source and configuration only. Ready-to-boot binaries and `PostInstall/` helper scripts are published in the [Release zip](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases).
 
 ## Known Issues
 
 - `SimpleHDA.kext` cannot be redistributed; audio stays off until you build it yourself.
 - `config.plist` contains placeholder serial numbers. Never sign in to Apple services before replacing them.
+- Intel AX210 Bluetooth firmware resides in on-chip RAM; perform one full power-off (cold boot) after updating `IntelBluetoothFirmware.kext` so the 2026-09-23 firmware loads.
+- Before running a macOS OTA update, temporarily remove `-btleadv` and `-btleadv*` from `boot-args` so memory-patched `bluetoothd` does not interfere with update verification.
 - The GPU stack is a preview and has only been tested on this model.
 
 ## License

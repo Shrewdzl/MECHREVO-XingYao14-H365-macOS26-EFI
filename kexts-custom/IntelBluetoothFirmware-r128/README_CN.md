@@ -8,9 +8,9 @@
 | 许可 | GPL-3.0（见 `LICENSE`） |
 | 补丁 | `intelbt_s4_fix_r128.patch` |
 
-修复 AMD Strix Point 上 S4 休眠唤醒后 Intel AX210 蓝牙控制器（`8087:0032`）的重新初始化与 USB 管道恢复。修改文件：`IntelBluetoothOpsGen3.cpp`、`USBDeviceController.cpp`、`USBDeviceController.hpp`。
+修复 AMD Strix Point 上 S4 休眠唤醒后 Intel AX210 蓝牙控制器（`8087:0032`）的栈 UAF、重新初始化与 USB 管道恢复（`IntelBluetoothOpsGen3.cpp`、`USBDeviceController.cpp`、`USBDeviceController.hpp`）。
 
-不包含 Intel 蓝牙固件，固件随上游仓库一起获取。
+本源码仓库不包含 Intel 蓝牙固件，固件随上游仓库获取（`v1.1-preview` 免编译 Release EFI 已内嵌 2026-09-23 新版 AX210 固件 `ibt-0041-0041.sfi` `23.50.26393.82251`）。更新蓝牙固件后需执行一次完整关机断电再开机，芯片片上 RAM 才会刷新加载新固件。
 
 ## 构建
 

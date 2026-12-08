@@ -12,7 +12,32 @@
 用于在 **机械革命 星耀 14（AMD Ryzen AI 9 H 365 / Radeon 880M）** 上运行 macOS 26 (Tahoe) 的 OpenCore EFI，并通过开源驱动 [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos) 实现核显加速。仓库同时提供面向其他 Strix Point 笔记本与 Mini PC 的通用模板和移植指南。
 
 > [!WARNING]
-> 当前为预览版。板级 EFI 仅适用于本机型。请在 U 盘上保留一份可正常引导的备用 EFI。
+> 当前为预览版（`v1.1-preview`）。预编译板级 EFI 仅适用于本机型。请始终在 U 盘上保留一份可正常引导的备用 EFI。
+
+## 3 步开箱即用（免编译）
+
+如果你是同机型 **机械革命 星耀 14（Ryzen AI 9 H 365）**，无需编译任何代码：
+
+1. **复制 `EFI/`**：从 [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases) 下载 `EFI-mechrevo-xingyao14-h365-v1.1-preview.zip`，解压后直接将 `EFI/` 文件夹复制到 macOS 26 安装 U 盘或本机 EFI 分区。
+2. **改 4 项 BIOS**：关闭 `Secure Boot` 与 `Fast Boot`，将 `UMA Frame Buffer Size` 设为 `Auto` 或 `4 GB`（见下表），直接引导进入 macOS 26。
+3. **进系统一条命令完成收尾**：在解压目录打开终端执行：
+   ```bash
+   ./PostInstall/install_gpu.sh
+   ```
+   脚本会自动下载（或识别本地已下载的）`strix-point-radeon-macos-v1.1-preview.tar.gz`，强制校验 SHA-256 后安装 Radeon 880M 核显驱动并配置 S4 休眠。登录 Apple 服务前，再用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 替换占位三码即可。
+
+完整图文步骤见 **[docs/INSTALL_CN.md](docs/INSTALL_CN.md)**。
+
+**其他 Strix Point 笔记本或 Mini PC？** 请不要使用板级 EFI，从通用模板开始并阅读 [docs/PORTING_CN.md](docs/PORTING_CN.md)。如果只需要核显驱动，请直接前往 [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos)。
+
+## BIOS 必改表
+
+| 选项 | 推荐值 | 说明 |
+|---|---|---|
+| Secure Boot | `Disabled` | OpenCore 引导必需 |
+| Fast Boot | `Disabled` | 确保硬件与 USB 完整初始化 |
+| UMA Frame Buffer Size | `Auto` 或 `4 GB` | 供 Radeon 880M 核显使用 |
+| SVM / 虚拟化 | `可选` | 与本 EFI 不冲突 |
 
 ## 硬件配置
 
@@ -23,55 +48,48 @@
 | 屏幕 | 2880×1800 120 Hz OLED | `StrixAMDFB`（GPU 驱动的一部分） |
 | 固件 | InsydeH2O UEFI，仅支持现代待机（S0ix），同方模具 | 打了 `lenovo-mmio-split` 补丁的定制 OpenCore |
 | 声卡 | Realtek ALC256（子系统 `1D05:E004`） | 修改版 `AppleALC`（layout 21）+ 自行编译的 `SimpleHDA` |
-| Wi-Fi / 蓝牙 | Intel AX210 | 修改版 `ForbiddenItlwm`、`IntelBluetoothFirmware`、`BlueToolFixup`、`BTLEAdvFixup` |
+| Wi-Fi / 蓝牙 | Intel AX210 | `ForbiddenItlwm` `0.7.0-beta.3`、`BTLEAdvFixup` `0.9.12`、`BlueToolFixup` `2.7.3`、`IntelBluetoothFirmware` `2.5.3`（2026-09-23 固件） |
 | 触控板 | Goodix GXTP5100（I2C HID） | `VoodooI2C`、`VoodooI2CHID` |
 | 键盘 | PS/2 | `VoodooPS2Controller` |
 | USB | AMD xHCI | `ItlXhciKick`（修复输入延迟） |
-| SMBIOS | `MacBookPro16,1` | — |
+| SMBIOS | `MacBookPro16,1` | 已内置脱敏占位值，可先开机，登录 Apple ID 前替换 |
 
 ## 工作状态
 
 | 功能 | 状态 | 说明 |
 |---|---|---|
-| 核显加速（Metal）、120 Hz 桌面 | ✅ | 首次开机后需安装 GPU 驱动 |
-| 硬件视频解码与编码 | ✅ | H.264、HEVC、VP9（仅解码）、AV1；8/10-bit、HDR10 |
+| 核显加速（Metal）、120 Hz 桌面 | ✅ | 首次进系统后执行 `./PostInstall/install_gpu.sh` 一键安装 |
+| 硬件视频解码与编码 | ✅ | H.264、HEVC、VP9（仅解码）、AV1；8/10-bit、HDR10；已修复 Chrome / x.com 硬解 |
+| macOS OTA 自动恢复保护 | ✅ | `phxboot.sh` 自动备份并在系统更新清空 `PhxGPU` 后自愈恢复 |
 | 内屏亮度滑块 | ✅ | |
-| 外接 HDMI（最高 4K60 / 1440p120） | ✅ | 默认关闭；用驱动安装器的 `--with-hdmi` 启用 |
+| 外接 HDMI（最高 4K60 / 1440p120） | ✅ | 默认关闭；执行 `./PostInstall/install_gpu.sh --with-hdmi` 启用 |
 | 休眠（S4）与唤醒 | ✅ | 本机固件无 S3，睡眠强制走 S4；唤醒后约 1 秒重建 GPU |
 | CPU 电源管理 | ✅ | 含开机或唤醒后 CPU 停留在 2.0 GHz 的修复 |
-| Wi-Fi 6E | ✅ | |
-| 蓝牙（含唤醒后） | ✅ | |
-| 隔空投送（双向） | ✅ | 已通过普通 5 GHz 路由器测试；建议使用 149 信道 / 80 MHz |
-| 内置扬声器与麦克风 | ✅ | 需自行编译 `SimpleHDA.kext`（因版权原因未附带） |
-| 触控板、USB 输入 | ✅ | |
-| 键盘 | ✅ | |
+| Wi-Fi 6E（WPA2 / WPA3-Personal） | ✅ | 精简 `ForbiddenItlwm 0.7.0-beta.3`，内置 S4 休眠定时器护栏 |
+| 蓝牙（唤醒恢复 + Fast-Connect 音频修复） | ✅ | `IntelBluetoothFirmware 2.5.3`（2026-09-23 新固件）+ `BlueToolFixup 2.7.3`（`-btlfxa2dpcheck`） |
+| 隔空投送（双向） | ✅ | 已内置 AWDL 默认优化与快速 BLE 发现；建议 5 GHz 149 信道 / 80 MHz |
+| 纯无线 Instant Hotspot（连 iPhone 热点） | ✅ | 通过 `BTLEAdvFixup 0.9.12`（`-btleadvlocalkeys -btleadvirklist`）启用 |
+| 内置扬声器与麦克风 | ✅ | 需自行编译 `SimpleHDA.kext`（因版权原因未附带；默认禁用确保开箱直接引导） |
+| 触控板、USB 输入、键盘 | ✅ | |
 | 电池状态、摄像头 | ⚠️ | 驱动已配置，尚未逐项记录测试结果 |
 | Fn+F1 / Fn+F2 亮度键 | ⚠️ | 通过 `SSDT-FnKeys` 映射，状态待确认 |
 | 3.5 mm 耳机孔 / 耳麦 | ⚠️ | 音频布局中已配置，未测试 |
 | HDMI 音频、HDMI 2.1 FRL、USB-C 视频输出 | ❌ | GPU 驱动未实现 |
 | 指纹识别 | ❌ | 无 macOS 驱动 |
-| 无线随航热点（不接线的 Instant Hotspot） | ❌ | 非 Apple 无线网卡无法实现 |
 | 杜比视界 | ❌ | 仅支持 SDR 与 HDR10 |
 
-## 快速开始
+## 替换三码（GenSMBIOS）
 
-1. 从 [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases) 下载 `EFI-mechrevo-xingyao14-h365-<版本>.zip` 并校验。
-2. 设置 BIOS，填入你自己的 SMBIOS 序列号。
-3. 进入 macOS 26 后，从 [strix-point-radeon-macos Releases](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) 安装 GPU 驱动。
-4. 开启休眠。
-
-详细步骤见 **[docs/INSTALL_CN.md](docs/INSTALL_CN.md)**。
-
-**其他 Strix Point 笔记本或 Mini PC？** 请不要使用板级 EFI，从通用模板开始并阅读 [docs/PORTING_CN.md](docs/PORTING_CN.md)。如果只需要 GPU 驱动，请直接前往 [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos)。
+预编译 `EFI/OC/config.plist` 已填入合法的脱敏占位三码，可先直接进入安装器与桌面。**在登录 Apple ID / iCloud 之前**，请使用 [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) 生成 `MacBookPro16,1` 机型三码，替换 `PlatformInfo → Generic` 下的 `SystemSerialNumber`、`MLB`、`SystemUUID` 与 `ROM`。详见 [docs/INSTALL_CN.md](docs/INSTALL_CN.md#3-填写你自己的-smbios)。
 
 ## 文档
 
 | 文档 | 内容 |
 |---|---|
-| [安装指南](docs/INSTALL_CN.md) | BIOS 设置、Release EFI、SMBIOS、GPU 驱动、休眠、声卡 |
+| [安装指南](docs/INSTALL_CN.md) | BIOS 设置、Release EFI、一键安装核显、SMBIOS、休眠、声卡 |
 | [移植指南](docs/PORTING_CN.md) | 通用模板、CPU 核心数、ACPI、boot-args、其他机型的声卡与 Wi-Fi |
 | [从源码构建](docs/BUILD_CN.md) | GPU 驱动、修改版 kext、上游 kext、OpenCore |
-| [故障排查](docs/TROUBLESHOOTING_CN.md) | 引导问题、显示、HDMI、应急恢复 |
+| [故障排查](docs/TROUBLESHOOTING_CN.md) | 引导问题、显示、HDMI、Wi-Fi/蓝牙、OTA 注意事项、应急恢复 |
 | [板级参考](efi/board-mechrevo-xingyao-h365/README_CN.md) | 本机型的 ACPI 表、ACPI 补丁与 Quirks |
 | [自定义 kext](kexts-custom/README_CN.md) | 本 EFI 使用的原创 kext 与上游 kext 补丁 |
 
@@ -87,12 +105,14 @@ docs/                            各类指南
 tools/                           发布审计脚本
 ```
 
-仓库只包含源码与配置，可直接引导的二进制以 Release 压缩包形式发布。
+仓库只包含源码与配置；免编译可直接引导的 `EFI/` 与 `PostInstall/` 辅助脚本在 [Release 压缩包](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases) 中发布。
 
 ## 已知问题
 
 - `SimpleHDA.kext` 不能再分发，自行编译前声卡不可用。
 - `config.plist` 中的序列号为占位值，替换前切勿登录 Apple 服务。
+- Intel AX210 蓝牙固件驻留在芯片片上 RAM，更新 `IntelBluetoothFirmware.kext` 后需执行一次完整关机断电再开机，2026-09-23 新固件才会加载生效。
+- 执行 macOS OTA 系统升级前，请先临时移除 `boot-args` 中的 `-btleadv` 及 `-btleadv*` 参数，以免内存修补的 `bluetoothd` 影响更新校验。
 - GPU 驱动栈仍是预览版，且只在本机型上测试过。
 
 ## 许可

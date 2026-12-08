@@ -13,7 +13,7 @@ CATALOG_ROWS=(
   "AppleMCEReporterDisabler.kext|https://github.com/AMD-OSX/AMD_Vanilla|1.2.0|BSD-3-Clause|Disables AppleIntelMCEReporter on AMD CPUs"
   "VoodooPS2Controller.kext|https://github.com/acidanthera/VoodooPS2|2.3.7+|GPL-2.0|PS/2 keyboard driver + VoodooInput.kext plugin"
   "VoodooI2C.kext|https://github.com/VoodooI2C/VoodooI2C|2.9.1+|GPL-2.0|I2C controller + VoodooGPIO (AMDI0030) + VoodooI2CHID touchpad"
-  "BlueToolFixup.kext|https://github.com/acidanthera/BrcmPatchRAM|2.7.2+|BSD-3-Clause|Required for Intel Bluetooth stack on macOS 12+ / 26"
+  "BlueToolFixup.kext|https://github.com/acidanthera/BrcmPatchRAM|2.7.3+|BSD-3-Clause|Required for Intel Bluetooth stack and A2DP fast-connect on macOS 12+ / 26"
   "OpenCorePkg (EFI binaries)|https://github.com/acidanthera/OpenCorePkg|1.0.6+|BSD-3-Clause|OpenRuntime.efi, ResetNvramEntry.efi, OpenShell.efi (apply lenovo-mmio-split if needed)"
   "OpenHfsPlus.efi|https://github.com/acidanthera/OcBinaryData|latest|BSD-3-Clause|HFS+ UEFI driver from OcBinaryData/Drivers"
 )

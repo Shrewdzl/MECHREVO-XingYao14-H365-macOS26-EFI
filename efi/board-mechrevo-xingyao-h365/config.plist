@@ -48,7 +48,7 @@
 			</dict>
 			<dict>
 				<key>Comment</key>
-				<string>Fake _S3 for Darwin S4 hibernation (r126)</string>
+				<string>Fake _S3 for Darwin S4 hibernation</string>
 				<key>Enabled</key>
 				<true/>
 				<key>Path</key>
@@ -345,7 +345,7 @@
 				<key>BundlePath</key>
 				<string>PhxSleepPolicy.kext</string>
 				<key>Comment</key>
-				<string>S4 hibernation policy + RTC key + EC _REG (r126)</string>
+				<string>S4 hibernation policy + RTC key + EC _REG</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -383,7 +383,7 @@
 				<key>Comment</key>
 				<string>STRIX880M: SimpleHDA 1.0.1 (Tahoe native AppleHDA stack)</string>
 				<key>Enabled</key>
-				<true/>
+				<false/>
 				<key>ExecutablePath</key>
 				<string>Contents/MacOS/SimpleHDA</string>
 				<key>MaxKernel</key>
@@ -399,7 +399,7 @@
 				<key>BundlePath</key>
 				<string>BlueToolFixup.kext</string>
 				<key>Comment</key>
-				<string>STRIX880M: BlueToolFixup 2.7.2 (Tahoe bluetoothd patches)</string>
+				<string>BlueToolFixup 2.7.3 (macOS 26 bluetoothd + A2DP fast-connect)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -417,7 +417,7 @@
 				<key>BundlePath</key>
 				<string>IntelBluetoothFirmware.kext</string>
 				<key>Comment</key>
-				<string>STRIX880M: IntelBluetoothFirmware 2.5.3 (AX210 8087:0032 firmware)</string>
+				<string>IntelBluetoothFirmware 2.5.3 (AX210 8087:0032 S4 fix + 2026-09-23 firmware)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -435,7 +435,7 @@
 				<key>BundlePath</key>
 				<string>BTLEAdvFixup.kext</string>
 				<key>Comment</key>
-				<string>STRIX880M: BTLEAdvFixup 0.9.5-airdrop-r149 (Tahoe 2673 bluetoothd + Intel HCI/LE fix)</string>
+				<string>BTLEAdvFixup 0.9.12 (macOS 26 BLE advertising + Instant Hotspot)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -777,7 +777,7 @@
 				<key>BundlePath</key>
 				<string>ForbiddenItlwm.kext</string>
 				<key>Comment</key>
-				<string>STRIX880M: ForbiddenItlwm 2.4.0-airdrop-r149 (Tahoe native Wi-Fi + AWDL/AirDrop)</string>
+				<string>ForbiddenItlwm 0.7.0-beta.3 (macOS 26 native Wi-Fi + AWDL/AirDrop + S4 guard)</string>
 				<key>Enabled</key>
 				<true/>
 				<key>ExecutablePath</key>
@@ -1872,7 +1872,7 @@
 			<key>TakeoffDelay</key>
 			<integer>0</integer>
 			<key>Timeout</key>
-			<integer>2</integer>
+			<integer>3</integer>
 		</dict>
 		<key>Debug</key>
 		<dict>
@@ -1995,7 +1995,7 @@
 				AAAAAAAAAAAAAAAAAAA=
 				</data>
 				<key>boot-args</key>
-				<string>-phxtongfangec amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta ipc_control_port_options=0 alcid=21 -btlfxallowanyaddr acpi=0x01040000 -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexmulti -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 itlwm_lqmint=15 phxdebug=1</string>
+				<string>keepsyms=1 -phxtongfangec phxdebug=1 amfi=0x80 amfi_get_out_of_my_way=0x1 -amfipassbeta ipc_control_port_options=0 alcid=21 acpi=0x01040000 -btlfxallowanyaddr -btleadv itlwm_lqmint=15 -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist -itlwmwpa3 -btlfxa2dpcheck</string>
 				<key>csr-active-config</key>
 				<data>
 				fwgAAA==

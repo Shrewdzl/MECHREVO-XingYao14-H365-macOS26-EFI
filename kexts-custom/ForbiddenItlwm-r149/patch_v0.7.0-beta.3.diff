@@ -1,0 +1,542 @@
+diff --git a/BTLEAdvFixup/BTLEAdvPatches.hpp b/BTLEAdvFixup/BTLEAdvPatches.hpp
+index 7720fd5..c68249f 100644
+--- a/BTLEAdvFixup/BTLEAdvPatches.hpp
++++ b/BTLEAdvFixup/BTLEAdvPatches.hpp
+@@ -82,22 +82,6 @@ static_assert(sizeof(advertisingFind2673) == sizeof(advertisingReplace2673), "pa
+ static_assert(sizeof(scanningFind2673) == sizeof(scanningReplace2673), "patch size");
+ static_assert(sizeof(randomAddressFind2673) == sizeof(randomAddressReplace2673), "patch size");
+ static_assert(sizeof(extendedConnectionFind2673) == sizeof(extendedConnectionReplace2673), "patch size");
+-// macOS 26.7.2 (25G332), from the installed system binary (x86_64 slice, SHA-256 verified at
+-// runtime). Its advertising, scanning and randomAddress sites are byte-identical to 26.7.3's
+-// and are covered by the 26.7.3 set above. Only the extendedConnection site differs: the
+-// chipset byte moved from [rdi-0xa2] to [rdi-0x8a] and the setter call displacement changed.
+-// The window keeps the two movzx before the site and the lea after it, so this build is
+-// identified by the bytes alone, with no build string. Verified unique in the installed
+-// 25G332 bluetoothd (single page, offset 0x510f6c).
+-static const uint8_t extendedConnectionFind2672[] = {
+-    0x0f,0xb6,0xf8, 0x41,0x0f,0xb6,0xf4, 0xe8,0x86,0xa0,0xcf,0xff,
+-    0x0f,0xb6,0xbd,0x76,0xff,0xff,0xff, 0xe8,0x1f,0x3a,0xd1,0xff,
+-    0x48,0x8d,0x05,0xf9,0x19,0x64,0x00, 0x4c,0x8b,0x20 };
+-static const uint8_t extendedConnectionReplace2672[] = {
+-    0x0f,0xb6,0xf8, 0x41,0x0f,0xb6,0xf4, 0xe8,0x86,0xa0,0xcf,0xff,
+-    0xbf,0x01,0x00,0x00,0x00,0x90,0x90, 0xe8,0x1f,0x3a,0xd1,0xff,
+-    0x48,0x8d,0x05,0xf9,0x19,0x64,0x00, 0x4c,0x8b,0x20 };
+-static_assert(sizeof(extendedConnectionFind2672) == sizeof(extendedConnectionReplace2672), "patch size");
+ // Experimental, off by default (-btleadvlocalkeys): Instant Hotspot and other LE links to the owner's own devices.
+ // bluetoothd reads a paired LE device's keys (IRK, LTK) in _BTKCCopyLEData through _BTKCGetDataCopy, with
+ // kSecAttrSynchronizable set from the device's "synced" flag. For an own-account iPhone that flag is set, so the read
+@@ -389,7 +373,6 @@ static const Patch kPatches[] = {
+     BTLEADV_PATCH(randomAddressFind2673, randomAddressReplace2673, false),
+     BTLEADV_PATCH(extendedConnectionFind2673, extendedConnectionReplace2673, false),
+     BTLEADV_PATCH(scanningFind2673, scanningReplace2673, true),
+-    BTLEADV_PATCH(extendedConnectionFind2672, extendedConnectionReplace2672, false),
+     Patch{localKeysFind, localKeysReplace, sizeof(localKeysFind), false, false, true},   // every Tahoe build
+     BTLEADV_IRK(irkAddFind2671, irkAddReplace2671),
+     BTLEADV_IRK(irkRemoveFind2671, irkRemoveReplace2671),
+diff --git a/ForbiddenItlwm/AirportAWDLInterface.hpp b/ForbiddenItlwm/AirportAWDLInterface.hpp
+index eb21ea2..e7a2007 100644
+--- a/ForbiddenItlwm/AirportAWDLInterface.hpp
++++ b/ForbiddenItlwm/AirportAWDLInterface.hpp
+@@ -50,6 +50,7 @@ public:
+     IOReturn receiveManagementFrame(IO80211Controller*, const uint8_t*, size_t, uint32_t, int32_t);
+     void stop(IOService*) override;
+     void free() override;
++    void quiesceForSleep();
+     // #13 diagnostics: who opens and closes this interface (the BSD client that owns awdl0,
+     // the Wi-Fi daemons' user clients), and when the BSD interface is prepared and finalised.
+     bool handleOpen(IOService*, IOOptionBits, void*) override;
+diff --git a/ForbiddenItlwm/AirportItlwmV2.cpp b/ForbiddenItlwm/AirportItlwmV2.cpp
+index f485090..ba0b876 100644
+--- a/ForbiddenItlwm/AirportItlwmV2.cpp
++++ b/ForbiddenItlwm/AirportItlwmV2.cpp
+@@ -250,6 +250,7 @@ extern bool itlAWDLAwStart(uint8_t *out36, uint64_t *nextInUS);
+ extern bool itlAWDLAwEnd(uint8_t *out, size_t length);
+ static int itlAwStartState;   // 0 not read yet, 1 off, 2 on
+ static IOTimerEventSource *itlAwStartTimer;
++static bool itlAwStartSuspended = false;
+ static uint32_t itlAwStartPosted, itlAwStartIdle, itlAwStartWatch;
+ // -itlawdlstats: AWDL RX counts for macOS. IO80211's AWDL data-mode monitor
+ // (IO80211AWDLPeerManager::monitorAWDLDataMode) reads RX and TX packet counters in the AWDL peer manager's state.
+@@ -1531,6 +1532,28 @@ void ItlAWDLInterface::drainTransmitDone()
+     transmitDoneCount = 0;
+ }
+ 
++void ItlAWDLInterface::quiesceForSleep()
++{
++    if (!queueWorkLoop)
++        return;
++    if (!queueWorkLoop->inGate()) {
++        queueWorkLoop->runAction([](OSObject *owner, void *, void *, void *, void *) -> IOReturn {
++            static_cast<ItlAWDLInterface *>(owner)->quiesceForSleep();
++            return kIOReturnSuccess;
++        }, this);
++        return;
++    }
++    drainTransmitDone();
++    transmitQueued = 0;
++    transmitHead = 0;
++    parkedQueued = 0;
++    parkedHead = 0;
++    parkedUsed = 0;
++    parkedPeerCount = 0;
++    memset(parkedPeer, 0, sizeof(parkedPeer));
++    memset(parkedPeerTable, 0, sizeof(parkedPeerTable));
++}
++
+ void ItlAWDLInterface::releaseNetworkResources()
+ {
+     // In the queues' work loop, like serviceTransmit, so the two never run at once. Always, and in one
+@@ -2493,7 +2516,7 @@ static void itlReportAWDLData(AirportItlwm *self)
+ static void itlAwStartFire(OSObject *owner, IOTimerEventSource *sender)
+ {
+     auto self = OSDynamicCast(AirportItlwm, owner);
+-    if (!self || !sender)
++    if (!self || !sender || itlAwStartSuspended)
+         return;
+     uint8_t ev[36];
+     uint64_t next = 100000;
+@@ -4075,19 +4098,33 @@ IOReturn AirportItlwm::enableAdapter(IONetworkInterface *netif)
+ #else
+     fHalService->enable(netif);
+ #endif
++    itlAwStartSuspended = false;
+     watchdogTimer->setTimeoutMS(kWatchDogTimerPeriod);
+     watchdogTimer->enable();
++    if (itlAwStartTimer) {
++        itlAwStartTimer->enable();
++        itlAwStartTimer->setTimeoutMS(100);
++    }
+     return kIOReturnSuccess;
+ }
+ 
+ void AirportItlwm::disableAdapter(IONetworkInterface *netif)
+ {
++    itlAwStartSuspended = true;
++    if (itlAwStartTimer) {
++        itlAwStartTimer->cancelTimeout();
++        itlAwStartTimer->disable();
++    }
+     if (watchdogTimer) {        // audit D05
+         watchdogTimer->cancelTimeout();
+         watchdogTimer->disable();
+     }
++    if (scanSource)
++        scanSource->cancelTimeout();
+     if (fHalService)
+         fHalService->disable(netif);
++    if (fAWDLInterface)
++        static_cast<ItlAWDLInterface *>(fAWDLInterface)->quiesceForSleep();
+ }
+ 
+ IOReturn AirportItlwm::
+diff --git a/itlwm/hal_iwx/ItlIwx.cpp b/itlwm/hal_iwx/ItlIwx.cpp
+index 32d13a2..11ff0c3 100644
+--- a/itlwm/hal_iwx/ItlIwx.cpp
++++ b/itlwm/hal_iwx/ItlIwx.cpp
+@@ -6964,9 +6964,10 @@ static int awdlCoexBrokenGeneration = -1;
+ static uint32_t awdlCoexTeardownErrors;
+ // Set at detach: AWDL timers and tasks stop re-arming.
+ static bool awdlStopping;
++static bool awdlSuspended;
+ static bool awdlCoexSetupCurrent(int generation)
+ {
+-    return awdlCoexSetupToken == awdlCoexToken && awdlCoexAdded && !awdlStopping && awdlCoexSetupGen == generation;
++    return awdlCoexSetupToken == awdlCoexToken && awdlCoexAdded && !awdlStopping && !awdlSuspended && awdlCoexSetupGen == generation;
+ }
+ static bool awdlCoexWant = true;
+ static CTimeout *awdlCoexTimer;
+@@ -8346,7 +8347,7 @@ static CTimeout *mccProbeTimer;
+ static CTimeout *rfkillPollTimer;
+ static void rfkillPollArm(struct iwx_softc *sc)
+ {
+-    if (rfkillPollTimer && !awdlStopping &&
++    if (rfkillPollTimer && !awdlStopping && !awdlSuspended &&
+         (sc->sc_flags & IWX_FLAG_RFKILL) && !(sc->sc_flags & IWX_FLAG_SHUTDOWN))
+         timeout_add_msec(&rfkillPollTimer, 1000);
+ }
+@@ -8356,7 +8357,7 @@ rfkillPollTimeout(void *arg)
+ {
+     auto *sc = static_cast<struct iwx_softc *>(arg);
+     ItlIwx *that = container_of(sc, ItlIwx, com);
+-    if (awdlStopping || (sc->sc_flags & IWX_FLAG_SHUTDOWN) || !(sc->sc_flags & IWX_FLAG_RFKILL))
++    if (awdlStopping || awdlSuspended || (sc->sc_flags & IWX_FLAG_SHUTDOWN) || !(sc->sc_flags & IWX_FLAG_RFKILL))
+         return;
+     if (that->iwx_check_rfkill(sc) == 0) {
+         XYLog("%s RF_KILL released (polled); restarting the card\n", __FUNCTION__);
+@@ -8888,14 +8889,14 @@ awdlRxObserve(struct iwx_softc *sc, mbuf_t m, int chanidx, int rssi, uint32_t ti
+ void ItlIwx::
+ awdlRxTimeout(void *arg)
+ {
+-    if (!awdlStopping)
++    if (!awdlStopping && !awdlSuspended)
+         task_add(systq, &awdlRxTaskEntry);
+ }
+ 
+ void ItlIwx::
+ awdlCoexCycleTimeout(void *arg)
+ {
+-    if (!awdlStopping)
++    if (!awdlStopping && !awdlSuspended)
+         task_add(systq, &awdlCoexTaskEntry);
+ }
+ 
+@@ -8904,6 +8905,8 @@ awdlCoexCycleTask(void *arg)
+ {
+     struct iwx_softc *sc = (struct iwx_softc *)arg;
+     ItlIwx *that = container_of(sc, ItlIwx, com);
++    if (awdlStopping || awdlSuspended)
++        return;
+     if (!that->getMainWorkLoop()->inGate()) {
+         that->getMainCommandGate()->runAction(
+             [](OSObject *, void *arg0, void *, void *, void *) -> IOReturn {
+@@ -8912,7 +8915,7 @@ awdlCoexCycleTask(void *arg)
+             }, arg);
+         return;
+     }
+-    if (awdlStopping)
++    if (awdlStopping || awdlSuspended)
+         return;
+     struct ieee80211com *ic = &sc->sc_ic;
+     if ((IC2IFP(ic)->if_flags & IFF_RUNNING) && ic->ic_state == IEEE80211_S_RUN &&
+@@ -8922,7 +8925,7 @@ awdlCoexCycleTask(void *arg)
+         (void)that->awdlCoexListener(sc, awdlCoexWant);
+         IORegistryEntry::getRegistryRoot()->setProperty("ITLAWDLCoexCycleFlips", awdlCoexCycleFlips, 32);
+     }
+-    if (!awdlStopping)
++    if (!awdlStopping && !awdlSuspended)
+         timeout_add_sec(&awdlCoexTimer, awdlCoexCycleSecs);
+ }
+ 
+@@ -9436,6 +9439,8 @@ static void awdlStopTimers()
+     // Set first; every arm site checks it inside the command gate, and the frees below run in the gate,
+     // so work that was already past its check finishes, and its timer is freed after it.
+     awdlStopping = true;
++    awdlSuspended = true;
++    awdlSchedFollowArmed = false;
+     timeout_free(&awdlCoexTxTimer);
+     timeout_free(&awdlCoexTimer);
+     timeout_free(&awdlRxTimer);
+@@ -9446,12 +9451,58 @@ static void awdlStopTimers()
+     task_del(systq, &awdlCoexTxTaskEntry);
+     task_del(systq, &awdlCoexTaskEntry);
+     task_del(systq, &awdlRxTaskEntry);
++    if (awdlDeferredMulticast) {
++        mbuf_freem(awdlDeferredMulticast);
++        awdlDeferredMulticast = nullptr;
++    }
++}
++
++static void awdlPauseForStop()
++{
++    awdlSuspended = true;
++    awdlSchedFollowArmed = false;
++    if (awdlCoexTxTimer)
++        timeout_del(&awdlCoexTxTimer);
++    if (awdlCoexTimer)
++        timeout_del(&awdlCoexTimer);
++    if (awdlRxTimer)
++        timeout_del(&awdlRxTimer);
++    if (awdlSchedFollowTimer)
++        timeout_del(&awdlSchedFollowTimer);
++    if (mccProbeTimer)
++        timeout_del(&mccProbeTimer);
++    if (rfkillPollTimer)
++        timeout_del(&rfkillPollTimer);
++    task_del(systq, &awdlSchedFollowTaskEntry);
++    task_del(systq, &awdlCoexTxTaskEntry);
++    task_del(systq, &awdlCoexTaskEntry);
++    task_del(systq, &awdlRxTaskEntry);
++    if (awdlDeferredMulticast) {
++        mbuf_freem(awdlDeferredMulticast);
++        awdlDeferredMulticast = nullptr;
++    }
++}
++
++static void awdlResumeAfterInit(struct iwx_softc *softc)
++{
++    awdlSuspended = false;
++    if (awdlStopping)
++        return;
++    if (awdlCoexTx && awdlCoexTxTimer && !timeout_pending(&awdlCoexTxTimer))
++        timeout_add_msec(&awdlCoexTxTimer, kAwdlCoexTxPeriodMS);
++    if (awdlCoexCycleSecs && awdlCoexTimer && !timeout_pending(&awdlCoexTimer))
++        timeout_add_sec(&awdlCoexTimer, awdlCoexCycleSecs);
++    if (mccProbe && mccProbeTimer && !timeout_pending(&mccProbeTimer) && mccSampleCount < nitems(mccSamples))
++        timeout_add_sec(&mccProbeTimer, 5);
++    if (softc && rfkillPollTimer && (softc->sc_flags & IWX_FLAG_RFKILL) &&
++        !(softc->sc_flags & IWX_FLAG_SHUTDOWN) && !timeout_pending(&rfkillPollTimer))
++        rfkillPollArm(softc);
+ }
+ 
+ void ItlIwx::
+ awdlCoexTxTimeout(void *arg)
+ {
+-    if (!awdlStopping)
++    if (!awdlStopping && !awdlSuspended)
+         task_add(systq, &awdlCoexTxTaskEntry);
+ }
+ 
+@@ -9460,7 +9511,7 @@ awdlCoexTxTask(void *arg)
+ {
+     struct iwx_softc *sc = (struct iwx_softc *)arg;
+     ItlIwx *that = container_of(sc, ItlIwx, com);
+-    if (awdlStopping)
++    if (awdlStopping || awdlSuspended)
+         return;
+     if (!that->getMainWorkLoop() || !that->getMainCommandGate()) {
+         // Too early in startup: try again later.
+@@ -9475,7 +9526,7 @@ awdlCoexTxTask(void *arg)
+             }, arg);
+         return;
+     }
+-    if (awdlStopping)
++    if (awdlStopping || awdlSuspended)
+         return;
+     struct ieee80211com *ic = &sc->sc_ic;
+     const bool running = (IC2IFP(ic)->if_flags & IFF_RUNNING) && ic->ic_state == IEEE80211_S_RUN &&
+@@ -9710,7 +9761,7 @@ awdlCoexTxTask(void *arg)
+             awdlCoexPublish();
+         }
+     }
+-    if (!awdlStopping) {
++    if (!awdlStopping && !awdlSuspended) {
+         // Every 2 ms while data moved in the last second, otherwise the sync period.
+         const uint64_t timerNowUS = awdlUptimeUS();
+         const bool dataActive = awdlCoexData && awdlCoexLastDataUS && timerNowUS - awdlCoexLastDataUS < 1000000ULL;
+@@ -11787,7 +11838,7 @@ awdlRxTask(void *arg)
+ {
+     struct iwx_softc *sc = (struct iwx_softc *)arg;
+     ItlIwx *that = container_of(sc, ItlIwx, com);
+-    if (awdlStopping)
++    if (awdlStopping || awdlSuspended)
+         return;
+     if (!that->getMainWorkLoop()->inGate()) {
+         that->getMainCommandGate()->runAction(
+@@ -11797,7 +11848,7 @@ awdlRxTask(void *arg)
+             }, arg);
+         return;
+     }
+-    if (awdlStopping)
++    if (awdlStopping || awdlSuspended)
+         return;
+     struct ieee80211com *ic = &sc->sc_ic;
+     const bool running = ic->ic_opmode == IEEE80211_M_MONITOR && ic->ic_state == IEEE80211_S_RUN &&
+@@ -12368,7 +12419,7 @@ awdlRxTask(void *arg)
+         if (untilAW)
+             nextDelay = MIN(nextDelay, unsigned(MAX(untilAW, uint64_t(1000))));
+     }
+-    if (!awdlStopping)
++    if (!awdlStopping && !awdlSuspended)
+         timeout_add_usec(&awdlRxTimer, nextDelay);
+ }
+ 
+@@ -14094,7 +14145,7 @@ awdlAfterCompletion(struct iwx_softc *sc)
+     iwx_awdl_transport_probe(sc);
+     if (awdlMonitorSubmitted != before)
+         ++awdlTxKicks;
+-    else if (!awdlStopping)
++    else if (!awdlStopping && !awdlSuspended)
+         timeout_add_usec(&awdlRxTimer, 1000); // This timer has millisecond resolution.
+ }
+ 
+@@ -17842,7 +17893,8 @@ iwx_mcc_update(struct iwx_softc *sc, struct iwx_mcc_chub_notif *notif)
+             mccEchoCountry = le16toh(notif->mcc);
+             mccEchoSource = notif->source_id;
+             mccProbeNoticePending = true;
+-            timeout_add_msec(&mccProbeTimer, 100);
++            if (!awdlStopping && !awdlSuspended && mccProbeTimer)
++                timeout_add_msec(&mccProbeTimer, 100);
+         }
+     }
+    struct ieee80211com *ic = &sc->sc_ic;
+@@ -21250,7 +21302,7 @@ awdlSchedSecondRetune(struct iwx_softc *sc, unsigned channel)
+ void ItlIwx::
+ awdlSchedFollowPlan(struct iwx_softc *sc, uint64_t nowUS)
+ {
+-    if (awdlSchedSecondSwitching)
++    if (awdlStopping || awdlSuspended || awdlSchedSecondSwitching)
+         return;
+     const int decisionGen = sc->sc_generation;
+     const uint32_t decisionToken = awdlCoexToken;
+@@ -21525,6 +21577,8 @@ awdlSchedFollowPlan(struct iwx_softc *sc, uint64_t nowUS)
+         break;
+     }
+     case ItlAWDL::FollowAction::Arm:
++        if (awdlStopping || awdlSuspended || !awdlSchedFollowTimer)
++            break;
+         awdlSchedFollowArmedMac = awdlSchedSpTargetMac;
+         awdlSchedFollowArmedChannel = secondRun ? awdlSchedSecondNow : awdlCoexChannel;
+         awdlSchedFollowArmedToken = decisionToken;
+@@ -21554,7 +21608,7 @@ awdlSchedFollowPlan(struct iwx_softc *sc, uint64_t nowUS)
+ void ItlIwx::
+ awdlSchedFollowTimeout(void *arg)
+ {
+-    if (!awdlStopping)
++    if (!awdlStopping && !awdlSuspended)
+         task_add(systq, &awdlSchedFollowTaskEntry);
+ }
+ 
+@@ -21565,7 +21619,7 @@ awdlSchedFollowTask(void *arg)
+ {
+     struct iwx_softc *sc = (struct iwx_softc *)arg;
+     ItlIwx *that = container_of(sc, ItlIwx, com);
+-    if (awdlStopping || !that->getMainWorkLoop() || !that->getMainCommandGate())
++    if (awdlStopping || awdlSuspended || !that->getMainWorkLoop() || !that->getMainCommandGate())
+         return;
+     if (!that->getMainWorkLoop()->inGate()) {
+         that->getMainCommandGate()->runAction(
+@@ -21575,7 +21629,7 @@ awdlSchedFollowTask(void *arg)
+             }, arg);
+         return;
+     }
+-    if (awdlStopping || !awdlSchedFollowArmed)
++    if (awdlStopping || awdlSuspended || !awdlSchedFollowArmed)
+         return;
+     const int requestGen = awdlSchedFollowArmedGen;
+     const uint32_t requestToken = awdlSchedFollowArmedToken, requestPlan = awdlSchedFollowArmedPlan;
+@@ -23587,6 +23641,8 @@ awdlCountryScan(struct iwx_softc *sc)
+ void ItlIwx::
+ mccProbeTimeout(void *arg)
+ {
++    if (awdlStopping || awdlSuspended)
++        return;
+     auto *sc = static_cast<struct iwx_softc *>(arg);
+     ItlIwx *that = container_of(sc, ItlIwx, com);
+     auto *ic = &sc->sc_ic;
+@@ -23620,7 +23676,7 @@ mccProbeTimeout(void *arg)
+         record(current, IWX_MCC_SOURCE_GET_CURRENT, notice ? ItlAWDL::kMccReadAfterNotice : ItlAWDL::kMccRead);
+         mccProbePublish();
+     }
+-    if (mccProbe && !(sc->sc_flags & IWX_FLAG_SHUTDOWN) && mccSampleCount < nitems(mccSamples))
++    if (!awdlStopping && !awdlSuspended && mccProbe && !(sc->sc_flags & IWX_FLAG_SHUTDOWN) && mccSampleCount < nitems(mccSamples))
+         timeout_add_sec(&mccProbeTimer, 15);
+ }
+ 
+@@ -23833,7 +23889,7 @@ iwx_init_hw(struct iwx_softc *sc)
+                    DEVNAME(sc), err);
+             goto err;
+         }
+-        if (mccProbe && !timeout_pending(&mccProbeTimer))
++        if (mccProbe && !awdlStopping && !awdlSuspended && mccProbeTimer && !timeout_pending(&mccProbeTimer))
+             timeout_add_sec(&mccProbeTimer, 5);
+     }
+     
+@@ -23978,6 +24034,7 @@ iwx_init(struct _ifnet *ifp)
+             ic->ic_bss->ni_txrate = 0;
+         }
+         ieee80211_new_state(ic, IEEE80211_S_RUN, -1);
++        awdlSuspended = false;
+         if (awdlRx && !awdlStopping && !timeout_pending(&awdlRxTimer))
+             timeout_add_sec(&awdlRxTimer, 6);
+         return 0;
+@@ -24008,6 +24065,7 @@ iwx_init(struct _ifnet *ifp)
+     if (ic->ic_event_handler)
+         ic->ic_event_handler(ic, IEEE80211_EVT_DRIVER_READY, NULL);
+ #endif
++    awdlResumeAfterInit(sc);
+     return 0;
+ }
+ 
+@@ -24142,6 +24200,8 @@ iwx_stop(struct _ifnet *ifp)
+ #endif
+     sc->sc_flags |= IWX_FLAG_SHUTDOWN; /* Disallow new tasks. */
+     sc->sc_generation++;
++    awdlPauseForStop();
++    timeout_del(&sc->sc_ic.ic_bgscan_timeout);
+     getMainCommandGate()->commandWakeup(&awdlCoexAddingGen);
+     getMainCommandGate()->commandWakeup(&sc->sc_uc.uc_intr);
+     getMainCommandGate()->commandWakeup(&sc->sc_init_complete);
+@@ -27147,6 +27207,7 @@ iwx_attach(struct iwx_softc *sc, struct pci_attach_args *pa)
+             !PE_parse_boot_argn("-itlawdlrx", &dummy, sizeof(dummy));
+         // A new attach in the same loaded image starts with its timers allowed again.
+         awdlStopping = false;
++        awdlSuspended = false;
+         awdlRawSamples = PE_parse_boot_argn("-itlawdlsamples", &dummy, sizeof(dummy));
+         awdlCoexRx = awdlCoexProbe && itlAWDLFlag("-itlawdlcoexrx");
+         awdlCoexTx = awdlCoexRx && itlAWDLFlag("-itlawdlcoextx");
+diff --git a/tools/build.py b/tools/build.py
+index d584e09..0ca25b4 100644
+--- a/tools/build.py
++++ b/tools/build.py
+@@ -9,10 +9,10 @@ Each target is a separate kext; never load one on the other macOS version."""
+ import argparse,concurrent.futures,hashlib,os,plistlib,re,subprocess,sys
+ from pathlib import Path
+ R=Path(__file__).resolve().parents[1]
+-NAME='ForbiddenItlwm';ID='org.forbiddenitlwm.ForbiddenItlwm';VER='0.7.0'
++NAME='ForbiddenItlwm';ID='org.forbiddenitlwm.ForbiddenItlwm';VER='0.7.0';SHORT_VER='0.7.0-beta.3-strix'
+ # Per macOS target: the IO80211 header set, the build marker, and which version header directory stays off the quote path.
+ TARGETS={
+-    'tahoe':dict(io80211='__MAC_26_0',marker='forbidden-0.7.0-beta.3',skip=('macOS15','macOS14')),
++    'tahoe':dict(io80211='__MAC_26_0',marker='forbidden-0.7.0-beta.3-strix',skip=('macOS15','macOS14')),
+     'sequoia':dict(io80211='__MAC_15_2',marker='forbidden-0.7.0-beta.3-sequoia',skip=('macOS15','macOS26','macOS14')),
+     # Sonoma 14.4 and later: IO80211FamilyV2 without WCL, as upstream's AirportItlwm-Sonoma14.4 target.
+     'sonoma':dict(io80211='__MAC_14_4',marker='forbidden-0.7.0-beta.3-sonoma',skip=('macOS15','macOS26','macOS14'),wcl=False),
+@@ -72,7 +72,7 @@ __attribute__((visibility("hidden"))) int _kext_apple_cc=__APPLE_CC__;
+     with concurrent.futures.ThreadPoolExecutor(a.j) as e:objs=list(e.map(compile,src))
+     kext=out/(NAME+'.kext')/'Contents';(kext/'MacOS').mkdir(parents=True,exist_ok=True)
+     exe=kext/'MacOS'/NAME
+-    subprocess.run(['xcrun','clang++','-arch','x86_64','-mmacosx-version-min=10.15','-nostdlib','-Xlinker','-kext','-Xlinker','-no_fixup_chains','-lkmodc++','-lkmod','-lcc_kext','-L'+str(sdk/'Library/x86_64'),'-o',exe,*objs],check=True)
++    subprocess.run(['xcrun','clang++','-arch','x86_64','-mmacosx-version-min=10.15','-nostdlib','-Xlinker','-kext','-Xlinker','-no_fixup_chains','-lkmodc++','-lkmod','-lcc_kext','-L'+str(sdk/'Library/x86_64'),'-L'+str(sdk/'Library/universal'),'-o',exe,*objs],check=True)
+     # A kext links with undefined symbols (the kernel binds them at load), so a method declared and never defined
+     # in this target links too and leaves its vtable slot pointing nowhere (#114: Sonoma 0.7.0-alpha.4 panicked
+     # at boot). Fail on any undefined symbol of a class this kext defines.
+@@ -87,6 +87,9 @@ __attribute__((visibility("hidden"))) int _kext_apple_cc=__APPLE_CC__;
+         if isinstance(v,str):
+             return v.replace('$(PRODUCT_NAME)',NAME).replace('$(PRODUCT_BUNDLE_IDENTIFIER)',ID).replace('$(MODULE_VERSION)',VER).replace('$(EXECUTABLE_NAME)',NAME).replace('$(PRODUCT_BUNDLE_PACKAGE_TYPE)','KEXT').replace('$(DEVELOPMENT_LANGUAGE)','en')
+         return v
+-    (kext/'Info.plist').write_bytes(plistlib.dumps(sub(p)))
++    plistData=sub(p)
++    plistData['CFBundleShortVersionString']=SHORT_VER
++    plistData['ItlwmBuildTag']=SHORT_VER
++    (kext/'Info.plist').write_bytes(plistlib.dumps(plistData))
+     print('built',a.target,exe,exe.stat().st_size,hashlib.sha256(exe.read_bytes()).hexdigest()[:16])
+ if __name__=='__main__':main()
+diff --git a/tools/build_btleadv.py b/tools/build_btleadv.py
+index f14928a..6d8017b 100644
+--- a/tools/build_btleadv.py
++++ b/tools/build_btleadv.py
+@@ -6,7 +6,7 @@ One build per macOS version, because the bluetoothd patterns are per build:
+ import argparse,hashlib,os,plistlib,re,subprocess
+ from pathlib import Path
+ ROOT=Path(__file__).resolve().parents[1]
+-NAME='BTLEAdvFixup';VERSION='0.9.12';IDENT='org.forbiddenitlwm.'+NAME
++NAME='BTLEAdvFixup';VERSION='0.9.12';SHORT_VERSION='0.9.12-strix';IDENT='org.forbiddenitlwm.'+NAME
+ def run(c): subprocess.run([str(x) for x in c],check=True)
+ def main():
+     p=argparse.ArgumentParser();p.add_argument('--out',type=Path,required=True)
+@@ -20,13 +20,13 @@ def main():
+     exe=bundle/'MacOS'/NAME
+     # The same source gives the same kext anywhere: ld's UUID otherwise mixes in the objects' times
+     # (ZERO_AR_DATE) and their folder (-oso_prefix).
+-    subprocess.run([str(x) for x in ['xcrun','ld','-arch','x86_64','-kext','-undefined','dynamic_lookup','-no_fixup_chains','-macos_version_min','10.6',
++    subprocess.run([str(x) for x in ['xcrun','ld','-arch','x86_64','-kext','-undefined','dynamic_lookup','-no_fixup_chains','-macos_version_min','10.15',
+                     '-oso_prefix',str(a.out.resolve())+'/','-o',exe,*objs,sdk/'Library/x86_64/libkmod.a']],
+                    check=True,env=dict(os.environ,ZERO_AR_DATE='1'))
+     run(['xcrun','strip','-S',exe])
+     libs={x:'10.0.0' for x in ['com.apple.kpi.bsd','com.apple.kpi.dsep','com.apple.kpi.iokit','com.apple.kpi.libkern','com.apple.kpi.mach','com.apple.kpi.unsupported']}
+     libs['as.vit9696.Lilu']='1.4.7'
+-    info=dict(CFBundleIdentifier=IDENT,CFBundleExecutable=NAME,CFBundleName=NAME,CFBundlePackageType='KEXT',CFBundleVersion=VERSION,CFBundleShortVersionString=VERSION,OSBundleCompatibleVersion=VERSION,OSBundleRequired='Root',OSBundleLibraries=libs,
++    info=dict(CFBundleIdentifier=IDENT,CFBundleExecutable=NAME,CFBundleName=NAME,CFBundlePackageType='KEXT',CFBundleVersion=VERSION,CFBundleShortVersionString=SHORT_VERSION,OSBundleCompatibleVersion=VERSION,BTLEAdvBuildTag=SHORT_VERSION,OSBundleRequired='Root',OSBundleLibraries=libs,
+       IOKitPersonalities={IDENT:dict(CFBundleIdentifier=IDENT,IOClass=NAME,IOMatchCategory=NAME,IOProviderClass='IOResources',IOResourceMatch='IOKit')})
+     (bundle/'Info.plist').write_bytes(plistlib.dumps(info))
+     syms=subprocess.check_output(['xcrun','nm',str(exe)],text=True);assert ' _kmod_info' in syms and ' __realmain' in syms
+@@ -36,5 +36,5 @@ def main():
+     print('built',a.target,exe,hashlib.sha256(exe.read_bytes()).hexdigest())
+ def FLAGS(sdk,lilu):
+     # The usual kernel C++ ABI choices for a Lilu plugin.
+-    return ['xcrun','clang++','-arch','x86_64','-std=c++17','-O2','-mkernel' if False else '-g','-fapple-kext','-fno-exceptions','-fno-rtti','-fno-stack-protector','-fno-builtin','-fno-asynchronous-unwind-tables','-mno-red-zone','-nostdinc','-DKERNEL','-DKERNEL_PRIVATE','-D__APPLE__','-D__MACH__','-I'+str(sdk/'Headers'),'-I'+str(lilu),'-I'+str(ROOT/'BTLEAdvFixup'),'-mmacosx-version-min=10.6','-DAPPLE_KEXT_ASSERTIONS=1','-DDRIVER_PRIVATE','-DAPPLE','-DNeXT','-fno-common','-fasm-blocks','-mmmx','-msse','-msse2','-msse3','-mssse3','-mfpmath=sse','-ftree-vectorize','-fno-non-call-exceptions','-Wall','-Wextra','-Wno-unused-parameter','-Wno-deprecated-declarations','-Wno-vla','-Wno-ossharedptr-misuse','-fdebug-compilation-dir=.','-ffile-prefix-map='+str(ROOT)+'=/ForbiddenItlwm','-ffile-prefix-map='+str(sdk)+'=/MacKernelSDK','-ffile-prefix-map='+str(lilu)+'=/Lilu']
++    return ['xcrun','clang++','-arch','x86_64','-std=c++17','-O2','-mkernel' if False else '-g','-fapple-kext','-fno-exceptions','-fno-rtti','-fno-stack-protector','-fno-builtin','-fno-asynchronous-unwind-tables','-mno-red-zone','-nostdinc','-DKERNEL','-DKERNEL_PRIVATE','-D__APPLE__','-D__MACH__','-I'+str(sdk/'Headers'),'-I'+str(lilu),'-I'+str(ROOT/'BTLEAdvFixup'),'-mmacosx-version-min=10.15','-DAPPLE_KEXT_ASSERTIONS=1','-DDRIVER_PRIVATE','-DAPPLE','-DNeXT','-fno-common','-fasm-blocks','-mmmx','-msse','-msse2','-msse3','-mssse3','-mfpmath=sse','-ftree-vectorize','-fno-non-call-exceptions','-Wall','-Wextra','-Wno-unused-parameter','-Wno-deprecated-declarations','-Wno-vla','-Wno-ossharedptr-misuse','-fdebug-compilation-dir=.','-ffile-prefix-map='+str(ROOT)+'=/ForbiddenItlwm','-ffile-prefix-map='+str(sdk)+'=/MacKernelSDK','-ffile-prefix-map='+str(lilu)+'=/Lilu']
+ if __name__=='__main__':main()
+diff --git a/tools/test_awdl.py b/tools/test_awdl.py
+index 38225a6..a1d6456 100644
+--- a/tools/test_awdl.py
++++ b/tools/test_awdl.py
+@@ -46,7 +46,7 @@ subprocess.run(["python3", str(root / "tests/awdl_tlc_rates.py")], check=True)
+ subprocess.run(["python3", str(root / "tests/awdl_scan_visibility.py")], check=True)
+ # The pattern set for the bluetoothd installed here (PR #1); 26.7.1's set elsewhere.
+ build = subprocess.check_output(["sw_vers", "-buildVersion"], text=True).strip()
+-pattern_set = {"25G241": "2671", "25G332": "2672", "25G342": "2673"}.get(build, "2671")
++pattern_set = {"25G241": "2671", "25G332": "2673", "25G342": "2673"}.get(build, "2671")
+ subprocess.run(["python3", str(root / "tests/btleadv_patterns.py"), "--set", pattern_set], check=True)
+ # -btleadvlocalkeys & -btleadvirklist (Instant Hotspot): check against this Mac's bluetoothd on Tahoe.
+ if not os.environ.get("FORBIDDEN_SKIP_LOCALKEYS") and build.startswith("25"):

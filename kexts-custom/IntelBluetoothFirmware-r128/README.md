@@ -8,9 +8,9 @@ English | [简体中文](README_CN.md)
 | License | GPL-3.0 (see `LICENSE`) |
 | Patch | `intelbt_s4_fix_r128.patch` |
 
-Fixes re-initialisation of the Intel AX210 Bluetooth controller (`8087:0032`) and USB pipe recovery after S4 hibernation on AMD Strix Point. Changed files: `IntelBluetoothOpsGen3.cpp`, `USBDeviceController.cpp`, `USBDeviceController.hpp`.
+Fixes Intel AX210 Bluetooth (`8087:0032`) stack UAF, re-initialisation, and USB pipe recovery after S4 hibernation wake on AMD Strix Point (`IntelBluetoothOpsGen3.cpp`, `USBDeviceController.cpp`, `USBDeviceController.hpp`).
 
-No Intel Bluetooth firmware is included; it comes with the upstream clone.
+No Intel Bluetooth firmware is included in this source repository; it comes with the upstream clone (the `v1.1-preview` prebuilt Release EFI bundles the 2026-09-23 AX210 `ibt-0041-0041.sfi` firmware `23.50.26393.82251`). After updating Intel Bluetooth firmware, perform one full power-off and cold boot so on-chip RAM reloads the new firmware.
 
 ## Build
 

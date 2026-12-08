@@ -31,7 +31,7 @@
 | 设备 | 配置 |
 |---|---|
 | CPU | AMD Vanilla `Kernel → Patch` 第 0–3 项设为 10 核（`0x0A`）；`RestrictEvents` 用于显示 CPU 名称 |
-| 声卡 | `layout-id = <15000000>`（layout 21）/ `alcid=21`，修改版 `AppleALC`。本 `config.plist` 中 `SimpleHDA.kext` 为**启用**状态（需放入你自行编译的 kext）；Release EFI 中默认禁用 |
+| 声卡 | `layout-id = <15000000>`（layout 21）/ `alcid=21`，修改版 `AppleALC`。本 `config.plist` 与 Release EFI 中 `SimpleHDA.kext` 均默认**禁用**以确保开箱直接引导；放入自行编译的 `SimpleHDA.kext` 后再将 `Enabled` 设为 `true` |
 | Wi-Fi | Intel AX210，路径 `PciRoot(0x0)/Pci(0x2,0x3)/Pci(0x0,0x0)`，`built-in = <01>` |
 | 触控板 | Goodix GXTP5100（`\_SB.I2CA.TPDG`），`AMDI0030` GPIO 引脚 8 |
 | 睡眠 | 固件无 S3；`SSDT-S3-FAKE` + `PhxSleepPolicy.kext` + `hibernatemode 25` |

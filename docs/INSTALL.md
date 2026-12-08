@@ -18,17 +18,17 @@ This guide is for the **MECHREVO XingYao 14 with Ryzen AI 9 H 365** only. For ot
 Download the zip and `.sha256` file from [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases):
 
 ```bash
-shasum -a 256 -c EFI-mechrevo-xingyao14-h365-v1.0-preview.zip.sha256
-unzip EFI-mechrevo-xingyao14-h365-v1.0-preview.zip
-cd EFI-mechrevo-xingyao14-h365-v1.0-preview
+shasum -a 256 -c EFI-mechrevo-xingyao14-h365-v1.1-preview.zip.sha256
+unzip EFI-mechrevo-xingyao14-h365-v1.1-preview.zip
+cd EFI-mechrevo-xingyao14-h365-v1.1-preview
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-The archive contains OpenCore with the `lenovo-mmio-split` patch, the five board SSDTs, `PhxBringup.kext` and the other kexts already configured. `SimpleHDA.kext` is not included and is disabled in `config.plist`, so the EFI boots without it.
+The archive contains OpenCore with the `lenovo-mmio-split` patch, the five board SSDTs, `PhxBringup.kext` (`1.0.83`), the updated wireless/Bluetooth kexts (`ForbiddenItlwm 0.7.0-beta.3`, `BTLEAdvFixup 0.9.12`, `BlueToolFixup 2.7.3`, `IntelBluetoothFirmware 2.5.3` with 2026-09-23 AX210 firmware), and `PostInstall/` helper scripts. `SimpleHDA.kext` is not included and is disabled in `config.plist`, so the EFI boots immediately without errors.
 
 ## 3. Fill In Your Own SMBIOS
 
-Generate serials for `MacBookPro16,1` with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) and replace the placeholders in `EFI/OC/config.plist → PlatformInfo → Generic`:
+The prebuilt `EFI/OC/config.plist` includes valid sanitized placeholders so you can boot into the installer and desktop right away. Before signing in to iCloud or the App Store, generate unique serials for `MacBookPro16,1` with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) and replace the placeholders under `EFI/OC/config.plist → PlatformInfo → Generic`:
 
 | Key | Placeholder |
 |---|---|
@@ -48,17 +48,30 @@ Copy the `EFI` folder to a USB drive (or to the internal EFI partition once you 
 
 ## 5. Install the GPU Driver
 
-`PhxBringup.kext` and the required OpenCore settings are already in this EFI. After the first boot into macOS, download the driver package from [strix-point-radeon-macos Releases](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) and run:
+`PhxBringup.kext` and the required OpenCore settings are already in this EFI. After the first boot into macOS, open Terminal in the unzipped EFI folder and run the one-command helper:
 
 ```bash
-shasum -a 256 -c strix-point-radeon-macos-v1.0-preview.tar.gz.sha256
-tar -xzf strix-point-radeon-macos-v1.0-preview.tar.gz
-cd strix-point-radeon-macos-release-pkg
-sudo ./install.sh install --pkg-root . --dry-run
-sudo ./install.sh install --pkg-root .
+./PostInstall/install_gpu.sh
 ```
 
-Add `--with-hdmi` to the last command to enable the HDMI port (the default port mapping matches this laptop). Reboot afterwards. More options: [driver installation guide](https://github.com/Shrewdzl/strix-point-radeon-macos/blob/main/docs/INSTALL.md).
+It checks the current directory and `~/Downloads/` for `strix-point-radeon-macos-v1.1-preview.tar.gz`, downloads the archive and `.sha256` from [strix-point-radeon-macos Releases (`v1.1-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) if not already present, verifies SHA-256, installs the GPU driver, and configures S4 hibernation. Add `--with-hdmi` to enable external HDMI output, or `--pkg /path/to/strix-point-radeon-macos-v1.1-preview.tar.gz` for offline installs.
+
+Manual equivalent:
+
+```bash
+shasum -a 256 -c strix-point-radeon-macos-v1.1-preview.tar.gz.sha256
+tar -xzf strix-point-radeon-macos-v1.1-preview.tar.gz
+cd strix-point-radeon-macos-v1.1-preview
+sudo ./install.sh
+```
+
+Reboot afterwards (perform one full power-off and cold boot if you also updated `IntelBluetoothFirmware.kext`, so the 2026-09-23 AX210 firmware loads into Bluetooth RAM). After rebooting, you can verify GPU, Metal, VCN, Wi-Fi/AWDL, and Bluetooth in one command:
+
+```bash
+./PostInstall/check_system.sh
+```
+
+More GPU driver options: [driver installation guide](https://github.com/Shrewdzl/strix-point-radeon-macos/blob/main/docs/INSTALL.md).
 
 ## 6. Enable Hibernation
 
@@ -78,12 +91,14 @@ sudo pmset -a hibernatemode 25 standby 0 autopoweroff 0 tcpkeepalive 0 powernap 
 
 | Boot-arg | Purpose |
 |---|---|
+| `keepsyms=1` | Keeps panic symbols and enables `BTLEAdvFixup` APFS verification hook sharing |
 | `phxdebug=1` | Required by the GPU driver |
 | `-phxtongfangec` | Lets the GPU driver read this model's embedded controller |
 | `-amfipassbeta ipc_control_port_options=0` | Required by `AMFIPass` on macOS 26 |
 | `amfi=0x80 amfi_get_out_of_my_way=0x1` | Relax AMFI checks (the generic template does not use these) |
 | `alcid=21` | Audio layout for ALC256 `1D05:E004` |
-| `-btlfxallowanyaddr -btleadv -itlawdl… itlwm_lqmint=15` | Wi-Fi / Bluetooth / AirDrop options for the patched `ForbiddenItlwm` and `BTLEAdvFixup` |
+| `-btlfxallowanyaddr -btlfxa2dpcheck` | Intel Bluetooth enablement + `BlueToolFixup 2.7.3` Fast-Connect A2DP audio fix |
+| `-btleadv itlwm_lqmint=15 -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist -itlwmwpa3` | `ForbiddenItlwm 0.7.0-beta.3` + `BTLEAdvFixup 0.9.12` (AWDL/AirDrop defaults built in, fast BLE discovery, wireless Instant Hotspot, WPA3-Personal) |
 
 Relaxing AMFI lowers system security. It is needed here to load the GPU userspace components, which are not signed by Apple.
 

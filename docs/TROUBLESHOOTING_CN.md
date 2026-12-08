@@ -37,6 +37,10 @@
 - 不要同时安装 OpenCore Legacy Patcher 的 Wi-Fi root 补丁与 `ForbiddenItlwm`。
 - 不要同时启用 `IntelBTPatcher.kext` 与 `BTLEAdvFixup.kext`。
 - 隔空投送优先使用 5 GHz 网络（149 信道 / 80 MHz）；传输卡住时可关闭附近 Mac 的通用控制。
+- **更新 Intel 蓝牙固件后需冷关机断电一次**：Intel AX210 蓝牙固件驻留在片上 RAM，热重启不会刷新；更新 `IntelBluetoothFirmware.kext` 后请完整关机断电再开机。
+- **Apple Watch 批准 `sudo`（`pam_watchid`）冲突**：若开启纯无线 Instant Hotspot 后 Apple Watch 批准 `sudo` 失效，可从 `boot-args` 中移除 `-btleadvlocalkeys` 与 `-btleadvirklist`。
+- **执行 macOS OTA 系统升级前**：请先临时移除 `boot-args` 中的 `-btleadv` 及 `-btleadv*`，避免内存修补的 `bluetoothd` 导致更新校验失败；更新完成后，若系统清空了 `PhxGPU`，`phxboot.sh` 会自动从本地备份恢复。
+- **一键自检**：运行 Release 包内的 `./PostInstall/check_system.sh`，可输出不含隐私信息的核显/Metal/VCN/Wi-Fi/AWDL/蓝牙/休眠状态汇总。
 
 ## 睡眠
 

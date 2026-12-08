@@ -37,6 +37,10 @@ The full list and the recovery switch files are in the driver's [troubleshooting
 - Do not install OpenCore Legacy Patcher Wi-Fi root patches together with `ForbiddenItlwm`.
 - Do not enable `IntelBTPatcher.kext` together with `BTLEAdvFixup.kext`.
 - For AirDrop, prefer a 5 GHz network (channel 149 / 80 MHz) and turn off Universal Control on nearby Macs if transfers stall.
+- **Cold boot after updating Intel Bluetooth firmware**: Intel AX210 Bluetooth firmware resides in on-chip RAM; a warm reboot keeps the old firmware loaded. Power off completely once and power back on after updating `IntelBluetoothFirmware.kext`.
+- **Apple Watch `sudo` (`pam_watchid`)**: If Apple Watch approval for `sudo` stops working, remove `-btleadvlocalkeys` and `-btleadvirklist` from `boot-args` (disables wireless Instant Hotspot only).
+- **Before macOS OTA updates**: Temporarily remove `-btleadv` and `-btleadv*` from `boot-args` before running a macOS software update so memory-patched `bluetoothd` does not interfere with update verification. After the update, `phxboot.sh` automatically restores `PhxGPU` from its local backup if macOS cleared it.
+- **Quick self-check**: Run `./PostInstall/check_system.sh` from the release archive to print a sanitized status report for GPU, Metal, VCN, Wi-Fi/AWDL, Bluetooth, and hibernation.
 
 ## Sleep
 

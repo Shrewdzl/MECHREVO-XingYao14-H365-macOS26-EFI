@@ -64,7 +64,7 @@ acpi=0x01040000 -amfipassbeta ipc_control_port_options=0 phxdebug=1
 |---|---|
 | 啰嗦模式与崩溃符号 | `-v keepsyms=1` |
 | 音频布局（AppleALC） | `alcid=XX` |
-| Intel Wi-Fi 及双向隔空投送（`ForbiddenItlwm` + `BTLEAdvFixup`） | `-btlfxallowanyaddr -btleadv -itlawdlcoexprobe -itlawdliface -itlawdlnativeup -itlawdlcoexrx -itlawdlcoextx -itlawdlcoexmulti -itlawdlcoexdata -itlawdlmitx -itlawdlelicit -itlawdlcaps -itlawdlsvcmerge -itlawdlawsync itlawdlintcoal=4 -itlawdlcoexbatx -itlawdlcoexpeerpause -itlawdlcoexbatrace itlawdltxqueue=4096 itlwm_lqmint=15` |
+| Intel Wi-Fi、双向隔空投送与纯无线 Instant Hotspot（`ForbiddenItlwm 0.7.0-beta.3` + `BTLEAdvFixup 0.9.12` + `BlueToolFixup 2.7.3`） | `keepsyms=1 -btlfxallowanyaddr -btlfxa2dpcheck -btleadv itlwm_lqmint=15 -btleadvnodupfilter -btleadvlocalkeys -btleadvirklist -itlwmwpa3` |
 | 为本地未签名工具放宽 AMFI | `amfi=0x80 amfi_get_out_of_my_way=0x1`（仅在需要时使用，优先使用 `AMFIPass`） |
 
 放宽 AMFI 会降低系统安全性；加载未经 Apple 签名的 GPU 用户态组件需要它。

@@ -44,7 +44,7 @@ Required Notice: Copyright (c) 2026 NullMoth Systems (https://nullmothsystems.co
 ## 6. retropineaple / ForbiddenItlwm
 
 - **Upstream**: <https://github.com/retropineaple/ForbiddenItlwm>
-- **Usage**: Unified diff patch (`kexts-custom/ForbiddenItlwm-r149/patch_r149.diff`) for macOS 26 Intel Wi-Fi + experimental AWDL/AirDrop (`ForbiddenItlwm` & `BTLEAdvFixup`). No closed-source Intel firmware blobs are redistributed.
+- **Usage**: Unified diff patch (`kexts-custom/ForbiddenItlwm-r149/patch_v0.7.0-beta.3.diff`) against `v0.7.0-beta.3` (`5271d05`) for macOS 26 Intel Wi-Fi (WPA3), two-way AWDL/AirDrop, wireless Instant Hotspot, and S4 sleep guard (`ForbiddenItlwm` & `BTLEAdvFixup 0.9.12`). No closed-source Intel firmware blobs are redistributed.
 - **License**: GNU General Public License v2.0 (see [kexts-custom/ForbiddenItlwm-r149/LICENSE](kexts-custom/ForbiddenItlwm-r149/LICENSE)).
 
 ## 7. lshbluesky / IntelBluetoothFirmware
