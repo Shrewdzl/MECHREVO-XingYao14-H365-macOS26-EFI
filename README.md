@@ -56,6 +56,8 @@ Full walkthrough: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
 ## What's New in `v1.2-preview`
 
+This release updates `PhxBringup.kext` to `1.0.90` and syncs the `v1.2-preview` GPU driver stack, optimizing direct scanout, desktop compositing, RADV command emission, and background GPU pacing to improve 120 Hz desktop smoothness on both AC and battery while reducing GPU power and temperature.
+
 - **Upgraded `PhxBringup.kext` (`1.0.90`) & synced `strix-point-radeon-macos v1.2-preview` stack**: Pairs the out-of-the-box EFI with the `v1.2-preview` GPU driver release (`./PostInstall/install_gpu.sh` fetches `strix-point-radeon-macos-v1.2-preview.tar.gz` automatically).
 - **Zero-SDMA 3-slot direct scanout & native submit piggyback**: Flips composited frames directly via single-pass fused GPU diff/detile (`0` SDMA fallbacks) and attaches the direct-scanout commit trailer to the final RADV GFX submit, eliminating per-flip MMIO polling.
 - **Hardware LUT & Night Shift pipe colour sync**: CoreDisplay hardware LUT mode (`PhxAccel` → `StrixAMDFB` DCN 3.5 `CM_GAMUT_REMAP` / `CM_GAMCOR`) with smooth Night Shift colour transitions.

@@ -56,10 +56,12 @@
 
 ## `v1.2-preview` 更新亮点
 
+本次更新将 `PhxBringup.kext` 升级至 `1.0.90` 并同步 `v1.2-preview` 核显驱动全栈，优化了显存直写翻页、桌面合成、RADV 命令流与后台调度，提高了插电和电池模式下 120 Hz 系统动画与窗口拖动的流畅度，并降低了核显功耗与发热。
+
 - **升级 `PhxBringup.kext`（`1.0.90`）并同步 `strix-point-radeon-macos v1.2-preview` 全栈**：开箱 EFI 配套 `v1.2-preview` 核显驱动发布包（`./PostInstall/install_gpu.sh` 自动获取 `strix-point-radeon-macos-v1.2-preview.tar.gz`）。
 - **零 SDMA 三槽直写翻页与原生 Submit 搭车**：桌面合成帧经单次融合 GPU diff/detile 直接写入 3 槽直扫区（`0` 次 SDMA 回退），并通过 RADV 原生 Submit 搭车附带翻页提交，省去每帧冗余 MMIO 轮询。
 - **硬件 LUT 与夜览（Night Shift）管线色彩同步**：启用 CoreDisplay 硬件 LUT 模式（`PhxAccel` → `StrixAMDFB` DCN 3.5 `CM_GAMUT_REMAP` / `CM_GAMCOR`），原生支持夜览色温平滑切换。
-- **VBL 协同后台限流（`bg_pace_v2`）与 Zen 5 P-core 亲和**：多窗口负载下优先保障 WindowServer 帧预算并将合成线程绑定至 Zen 5 P-core，电池模式排队等待显著降低。
+- **VBL 协同后台限流（`bg_pace_v2`）与 Zen 5 P-core 亲和**：多窗口负载下优先保障 WindowServer 帧预算并将合成线程绑定至 Zen 5 P-core，降低了电池模式下的队列等待。
 - **Mesa / RADV PM4 命令流瘦身（`-35%` 至 `-52%`）**：对着色器预取、未变动态渲染状态及小表面 DCC clear 去重，同时保持 VCN 4.0.5 全部硬件编解码零回归。
 - **插电 / 电池双场景 118–119 fps 流畅与低功耗**：2880×1800 120 Hz OLED 面板上 Dock / Finder 交互实测达 `118–119 fps`（`99.2%–99.8%` 1-VBL 命中），电池态芯片功耗约 `11.9–13.1 W`，温度约 `52–55 °C`。
 
