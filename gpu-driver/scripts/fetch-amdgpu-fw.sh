@@ -1,22 +1,29 @@
 #!/bin/bash
 set -euo pipefail
 
-VERIFY_ONLY=0
+CHECK_ONLY=0
 OUT_DIR="${STRIXARC_HOME:-/Users/Shared/gpu}/fw"
-FW_BASE_URL="${FW_BASE_URL:-https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu}"
+FW_REV="${FW_REV:-20260916}"
+PRIMARY_BASE_URL="${FW_PRIMARY_URL:-https://gitlab.com/kernel-firmware/linux-firmware/-/raw/${FW_REV}/amdgpu}"
+FALLBACK_BASE_URL="${FW_FALLBACK_URL:-https://git.kernel.org/pub/scm/linux/kernel/git/firmware/linux-firmware.git/plain/amdgpu}"
 
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --verify-only)
-            VERIFY_ONLY=1
+        --check-only|--verify-only)
+            CHECK_ONLY=1
             shift
             ;;
-        --base-url)
-            FW_BASE_URL="$2"
+        --dest)
+            OUT_DIR="$2"
+            shift 2
+            ;;
+        --rev)
+            FW_REV="$2"
+            PRIMARY_BASE_URL="https://gitlab.com/kernel-firmware/linux-firmware/-/raw/${FW_REV}/amdgpu"
             shift 2
             ;;
         --help|-h)
-            echo "Usage: $0 [--verify-only] [--base-url URL] [output_dir]"
+            echo "Usage: $0 [--check-only] [--dest DIR] [--rev TAG_OR_SHA] [output_dir]"
             exit 0
             ;;
         *)
@@ -43,7 +50,18 @@ compute_sha256() {
     shasum -a 256 "$1" | awk '{print $1}'
 }
 
-if [ "${VERIFY_ONLY}" -eq 0 ]; then
+fetch_one_blob() {
+    local fw_name="$1"
+    local tmp_path="$2"
+    local primary_url="${PRIMARY_BASE_URL}/${fw_name}"
+    local fallback_url="${FALLBACK_BASE_URL}/${fw_name}?id=${FW_REV}"
+    if curl -fsSL --retry 3 "${primary_url}" -o "${tmp_path}"; then
+        return 0
+    fi
+    curl -fsSL --retry 3 "${fallback_url}" -o "${tmp_path}"
+}
+
+if [ "${CHECK_ONLY}" -eq 0 ]; then
     mkdir -p "${OUT_DIR}"
 fi
 
@@ -53,14 +71,22 @@ for entry in "${FW_MANIFEST[@]}"; do
     fw_name="${entry%%:*}"
     expect_sha="${entry#*:}"
     dst_path="${OUT_DIR}/${fw_name}"
-    if [ "${VERIFY_ONLY}" -eq 0 ]; then
+    if [ "${CHECK_ONLY}" -eq 0 ]; then
         need_fetch=1
         if [ -f "${dst_path}" ] && [ "$(compute_sha256 "${dst_path}")" = "${expect_sha}" ]; then
             need_fetch=0
         fi
         if [ "${need_fetch}" -eq 1 ]; then
             tmp_path="${dst_path}.tmp.$$"
-            curl -fsSL --retry 3 "${FW_BASE_URL}/${fw_name}" -o "${tmp_path}"
+            if ! fetch_one_blob "${fw_name}" "${tmp_path}"; then
+                echo "FAIL ${fw_name}: download failed from primary and fallback mirrors (rev=${FW_REV})" >&2
+                if [ -e "${tmp_path}" ]; then
+                    mkdir -p "${HOME}/.Trash"
+                    mv -f "${tmp_path}" "${HOME}/.Trash/${fw_name}.partial.$$" 2>/dev/null || true
+                fi
+                fail_cnt=$((fail_cnt + 1))
+                continue
+            fi
             got_sha="$(compute_sha256 "${tmp_path}")"
             if [ "${got_sha}" != "${expect_sha}" ]; then
                 echo "FAIL ${fw_name}: expected ${expect_sha}, got ${got_sha}" >&2
@@ -88,5 +114,5 @@ for entry in "${FW_MANIFEST[@]}"; do
     fi
 done
 
-echo "verified ${pass_cnt}/${#FW_MANIFEST[@]} firmware files in ${OUT_DIR}"
+echo "verified ${pass_cnt}/${#FW_MANIFEST[@]} firmware files in ${OUT_DIR} (rev=${FW_REV})"
 [ "${fail_cnt}" -eq 0 ]

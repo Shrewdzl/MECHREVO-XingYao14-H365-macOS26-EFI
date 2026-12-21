@@ -12,19 +12,19 @@ English | [简体中文](README_CN.md)
 OpenCore EFI for running macOS 26 (Tahoe) on the **MECHREVO XingYao 14 with AMD Ryzen AI 9 H 365 and Radeon 880M**, including GPU acceleration through the open-source [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos) driver. A generic template and porting guide for other Strix Point laptops and Mini PCs are included.
 
 > [!WARNING]
-> Preview release (`v1.1-preview`). The prebuilt board EFI is for this exact model only. Always keep a working backup EFI on a USB drive.
+> Preview release (`v1.2-preview`). The prebuilt board EFI is for this exact model only. Always keep a working backup EFI on a USB drive.
 
 ## 3-Step Out-of-the-Box Quick Start (Zero Compilation)
 
 For **MECHREVO XingYao 14 (Ryzen AI 9 H 365)** owners, no compilation is required:
 
-1. **Copy `EFI/`**: Download `EFI-mechrevo-xingyao14-h365-v1.1-preview.zip` from [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases), unzip it, and copy the `EFI/` folder directly to your macOS 26 USB installer or internal EFI partition.
+1. **Copy `EFI/`**: Download `EFI-mechrevo-xingyao14-h365-v1.2-preview.zip` from [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases), unzip it, and copy the `EFI/` folder directly to your macOS 26 USB installer or internal EFI partition.
 2. **Set 4 BIOS options**: Disable `Secure Boot` and `Fast Boot`, set `UMA Frame Buffer Size` to `Auto` or `4 GB` (see table below), and boot macOS 26.
 3. **Finish in macOS with one command**: Open Terminal inside the unzipped folder and run:
    ```bash
    ./PostInstall/install_gpu.sh
    ```
-   This automatically downloads (or uses a local copy of) `strix-point-radeon-macos-v1.1-preview.tar.gz`, verifies its SHA-256, installs the Radeon 880M GPU driver, and configures S4 hibernation. Then generate your own `MacBookPro16,1` serials with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) before signing in to Apple services.
+   This automatically downloads (or uses a local copy of) `strix-point-radeon-macos-v1.2-preview.tar.gz`, verifies its SHA-256, installs the Radeon 880M GPU driver, and configures S4 hibernation. Then generate your own `MacBookPro16,1` serials with [GenSMBIOS](https://github.com/corpnewt/GenSMBIOS) before signing in to Apple services.
 
 Full walkthrough: **[docs/INSTALL.md](docs/INSTALL.md)**.
 
@@ -44,7 +44,7 @@ Full walkthrough: **[docs/INSTALL.md](docs/INSTALL.md)**.
 | Component | Model | macOS driver |
 |---|---|---|
 | CPU | AMD Ryzen AI 9 H 365 (10 cores / 20 threads, Zen 5) | AMD Vanilla patches (10 cores), `RestrictEvents` |
-| iGPU | AMD Radeon 880M (RDNA 3.5) | [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos) (`PhxBringup.kext` 1.0.83 in EFI) |
+| iGPU | AMD Radeon 880M (RDNA 3.5) | [strix-point-radeon-macos](https://github.com/Shrewdzl/strix-point-radeon-macos) (`PhxBringup.kext` 1.0.90 in EFI) |
 | Display | 2880×1800 120 Hz OLED | `StrixAMDFB` (part of the GPU driver) |
 | Firmware | InsydeH2O UEFI, Modern Standby (S0ix) only, TongFang chassis | Custom OpenCore with `lenovo-mmio-split` patch |
 | Audio | Realtek ALC256 (subsystem `1D05:E004`) | Patched `AppleALC` (layout 21) + self-built `SimpleHDA` |
@@ -54,14 +54,23 @@ Full walkthrough: **[docs/INSTALL.md](docs/INSTALL.md)**.
 | USB | AMD xHCI | `ItlXhciKick` (fixes input lag) |
 | SMBIOS | `MacBookPro16,1` | Sanitized placeholders included; replace before signing in to Apple ID |
 
+## What's New in `v1.2-preview`
+
+- **Upgraded `PhxBringup.kext` (`1.0.90`) & synced `strix-point-radeon-macos v1.2-preview` stack**: Pairs the out-of-the-box EFI with the `v1.2-preview` GPU driver release (`./PostInstall/install_gpu.sh` fetches `strix-point-radeon-macos-v1.2-preview.tar.gz` automatically).
+- **Zero-SDMA 3-slot direct scanout & native submit piggyback**: Flips composited frames directly via single-pass fused GPU diff/detile (`0` SDMA fallbacks) and attaches the direct-scanout commit trailer to the final RADV GFX submit, eliminating per-flip MMIO polling.
+- **Hardware LUT & Night Shift pipe colour sync**: CoreDisplay hardware LUT mode (`PhxAccel` → `StrixAMDFB` DCN 3.5 `CM_GAMUT_REMAP` / `CM_GAMCOR`) with smooth Night Shift colour transitions.
+- **VBL-coordinated background burst pacing (`bg_pace_v2`) & Zen 5 P-core affinity**: Keeps WindowServer responsive under multi-window load on both AC and battery while pinning compositor threads to Zen 5 P-cores.
+- **Mesa / RADV PM4 stream reduction (`-35%` to `-52%`)**: Deduplicates shader prefetches, dynamic rendering state, and small-surface DCC clears while keeping 100% VCN 4.0.5 hardware decode/encode compatibility.
+- **Smooth 120 Hz desktop on both AC and battery**: Measured `118–119 fps` (`~99.2%–99.8%` 1-VBL hit rate) in Dock & Finder interactions on the 2880×1800 OLED panel at low power (`~11.9–13.1 W` chip on DC, `~52–55 °C`).
+
 ## Status
 
 | Feature | Status | Notes |
 |---|---|---|
-| GPU acceleration (Metal), 120 Hz desktop | ✅ | Installed via `./PostInstall/install_gpu.sh` after first boot |
+| GPU acceleration (Metal), 120 Hz desktop | ✅ | Zero-SDMA direct scanout (`118–119 fps` on AC & battery, `~52–55 °C`); installed via `./PostInstall/install_gpu.sh` |
 | Hardware video decode and encode | ✅ | H.264, HEVC, VP9 (decode), AV1; 8/10-bit, HDR10; Chrome / x.com hardware decode fixed |
 | macOS OTA automatic GPU recovery | ✅ | `phxboot.sh` automatically backs up and restores `PhxGPU` if a macOS update clears it |
-| Internal display brightness slider | ✅ | |
+| Internal display brightness slider & Night Shift | ✅ | Hardware LUT & DCN 3.5 pipe colour sync enabled |
 | External HDMI (up to 4K60 / 1440p120) | ✅ | Off by default; enable with `./PostInstall/install_gpu.sh --with-hdmi` |
 | Hibernation (S4) and wake | ✅ | No S3 on this firmware; sleep is forced to S4. GPU is rebuilt in about 1 s |
 | CPU power management | ✅ | Includes a fix for the CPU staying at 2.0 GHz after boot or wake |

@@ -6,7 +6,7 @@
 |---|---|
 | 上游 | [acidanthera/AppleALC](https://github.com/acidanthera/AppleALC) @ `c44a22f` |
 | 许可 | BSD-3-Clause（见 `LICENSE`） |
-| 补丁 | `applealc_1d05e004_r152.patch` |
+| 补丁 | `applealc_1d05e004.patch` |
 
 此补丁**仅**适用于 AMD FCH 音频控制器（`1022:15e3`）上子系统 ID 为 `1D05:E004` 的 Realtek ALC256。其他机器请使用原版 AppleALC。
 
@@ -21,7 +21,7 @@
 git clone https://github.com/acidanthera/AppleALC.git
 cd AppleALC
 git checkout c44a22f
-git apply /path/to/applealc_1d05e004_r152.patch
+git apply /path/to/applealc_1d05e004.patch
 git clone https://github.com/acidanthera/MacKernelSDK.git
 # 将 Lilu.kext（含 Contents/Resources/Headers）放到 ./Lilu.kext
 xcodebuild -configuration Release

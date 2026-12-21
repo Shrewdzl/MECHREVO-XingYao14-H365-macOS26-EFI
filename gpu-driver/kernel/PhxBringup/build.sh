@@ -4,18 +4,19 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 COMMON_INC="$(cd "$HERE/../../common/include" && pwd)"
 SDK="$(/usr/bin/xcrun --show-sdk-path)"
 KRNL_INC="$SDK/System/Library/Frameworks/Kernel.framework/Versions/A/Headers"
-OUT="$HERE/build/PhxBringup.kext"
+BUILD_DIR="${BUILD_DIR:-$HERE/build}"
+OUT="$BUILD_DIR/PhxBringup.kext"
 mkdir -p "$OUT/Contents/MacOS"
 
-CFLAGS=(-arch x86_64 -mmacosx-version-min=11.0 -mkernel -fno-builtin -fno-common -nostdinc -mno-sse
+CFLAGS=(-arch x86_64 -mmacosx-version-min=11.0 -mkernel -fno-builtin -fno-common -nostdinc -mno-sse -mno-sse2 -mno-mmx -mno-avx
   -I"$KRNL_INC" -I"$COMMON_INC" -I"$HERE" -DKERNEL -DKERNEL_PRIVATE -DDRIVER_PRIVATE -DAPPLE -DNeXT -Os
   -Wall -Wextra -Wno-unused-parameter -Wno-inconsistent-missing-override -Wno-unused-function -Wno-deprecated-declarations)
 
-/usr/bin/clang -x c "${CFLAGS[@]}" -c "$HERE/kmod_info.c" -o "$HERE/build/kmod_info.o"
+/usr/bin/clang -x c "${CFLAGS[@]}" -c "$HERE/kmod_info.c" -o "$BUILD_DIR/kmod_info.o"
 /usr/bin/clang++ "${CFLAGS[@]}" -std=c++17 -fapple-kext -fno-rtti -fno-exceptions \
-  -c "$HERE/PhxBringup.cpp" -o "$HERE/build/PhxBringup.o"
+  -c "$HERE/PhxBringup.cpp" -o "$BUILD_DIR/PhxBringup.o"
 /usr/bin/clang++ -arch x86_64 -mmacosx-version-min=11.0 -nostdlib -Xlinker -kext -Wl,-undefined,dynamic_lookup \
-  "$HERE/build/kmod_info.o" "$HERE/build/PhxBringup.o" \
+  "$BUILD_DIR/kmod_info.o" "$BUILD_DIR/PhxBringup.o" \
   -o "$OUT/Contents/MacOS/PhxBringup"
 cp "$HERE/Info.plist" "$OUT/Contents/Info.plist"
 plutil -lint "$OUT/Contents/Info.plist" >/dev/null

@@ -18,13 +18,13 @@ This guide is for the **MECHREVO XingYao 14 with Ryzen AI 9 H 365** only. For ot
 Download the zip and `.sha256` file from [Releases](https://github.com/Shrewdzl/MECHREVO-XingYao14-H365-macOS26-EFI/releases):
 
 ```bash
-shasum -a 256 -c EFI-mechrevo-xingyao14-h365-v1.1-preview.zip.sha256
-unzip EFI-mechrevo-xingyao14-h365-v1.1-preview.zip
-cd EFI-mechrevo-xingyao14-h365-v1.1-preview
+shasum -a 256 -c EFI-mechrevo-xingyao14-h365-v1.2-preview.zip.sha256
+unzip EFI-mechrevo-xingyao14-h365-v1.2-preview.zip
+cd EFI-mechrevo-xingyao14-h365-v1.2-preview
 shasum -a 256 -c SHA256SUMS.txt
 ```
 
-The archive contains OpenCore with the `lenovo-mmio-split` patch, the five board SSDTs, `PhxBringup.kext` (`1.0.83`), the updated wireless/Bluetooth kexts (`ForbiddenItlwm 0.7.0-beta.3`, `BTLEAdvFixup 0.9.12`, `BlueToolFixup 2.7.3`, `IntelBluetoothFirmware 2.5.3` with 2026-09-23 AX210 firmware), and `PostInstall/` helper scripts. `SimpleHDA.kext` is not included and is disabled in `config.plist`, so the EFI boots immediately without errors.
+The archive contains OpenCore with the `lenovo-mmio-split` patch, the five board SSDTs, `PhxBringup.kext` (`1.0.90`), the wireless/Bluetooth kexts (`ForbiddenItlwm 0.7.0-beta.3`, `BTLEAdvFixup 0.9.12`, `BlueToolFixup 2.7.3`, `IntelBluetoothFirmware 2.5.3` with 2026-09-23 AX210 firmware), and `PostInstall/` helper scripts. `SimpleHDA.kext` is not included and is disabled in `config.plist`, so the EFI boots immediately without errors.
 
 ## 3. Fill In Your Own SMBIOS
 
@@ -54,14 +54,14 @@ Copy the `EFI` folder to a USB drive (or to the internal EFI partition once you 
 ./PostInstall/install_gpu.sh
 ```
 
-It checks the current directory and `~/Downloads/` for `strix-point-radeon-macos-v1.1-preview.tar.gz`, downloads the archive and `.sha256` from [strix-point-radeon-macos Releases (`v1.1-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) if not already present, verifies SHA-256, installs the GPU driver, and configures S4 hibernation. Add `--with-hdmi` to enable external HDMI output, or `--pkg /path/to/strix-point-radeon-macos-v1.1-preview.tar.gz` for offline installs.
+It checks the current directory and `~/Downloads/` for `strix-point-radeon-macos-v1.2-preview.tar.gz`, downloads the archive and `.sha256` from [strix-point-radeon-macos Releases (`v1.2-preview`)](https://github.com/Shrewdzl/strix-point-radeon-macos/releases) if not already present, verifies SHA-256, installs the GPU driver, and configures S4 hibernation. Add `--with-hdmi` to enable external HDMI output, or `--pkg /path/to/strix-point-radeon-macos-v1.2-preview.tar.gz` for offline installs.
 
 Manual equivalent:
 
 ```bash
-shasum -a 256 -c strix-point-radeon-macos-v1.1-preview.tar.gz.sha256
-tar -xzf strix-point-radeon-macos-v1.1-preview.tar.gz
-cd strix-point-radeon-macos-v1.1-preview
+shasum -a 256 -c strix-point-radeon-macos-v1.2-preview.tar.gz.sha256
+tar -xzf strix-point-radeon-macos-v1.2-preview.tar.gz
+cd strix-point-radeon-macos-v1.2-preview
 sudo ./install.sh
 ```
 

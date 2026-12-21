@@ -1,9 +1,10 @@
 SDK_PATH   ?= $(shell xcrun --show-sdk-path)
 KRNL_INC   := $(SDK_PATH)/System/Library/Frameworks/Kernel.framework/Versions/A/Headers
+BUILD_DIR  ?= build
 
 CXX        := clang++
 KEXT_NAME  := StrixAMDFB
-BUNDLE     := build/$(KEXT_NAME).kext
+BUNDLE     := $(BUILD_DIR)/$(KEXT_NAME).kext
 BIN        := $(BUNDLE)/Contents/MacOS/$(KEXT_NAME)
 
 CXXFLAGS   := -target x86_64-apple-macos15.0 \
@@ -27,14 +28,14 @@ LDFLAGS    := -target x86_64-apple-macos15.0 \
               -nostdlib \
               -Wl,-undefined,dynamic_lookup
 
-OBJS       := build/StrixAMDFB.o build/StrixAMDFBExt.o build/kmod_glue.o
+OBJS       := $(BUILD_DIR)/StrixAMDFB.o $(BUILD_DIR)/StrixAMDFBExt.o $(BUILD_DIR)/kmod_glue.o
 
 .PHONY: all clean
 
 all: $(BIN)
 
-build/%.o: src/%.cpp include/StrixAMDFB.hpp include/PhxAMDFB_Layout.h include/StrixHdrToneMap.h include/StrixPqMath109.h include/StrixPqPipe109.h
-	@mkdir -p build
+$(BUILD_DIR)/%.o: src/%.cpp include/StrixAMDFB.hpp include/PhxAMDFB_Layout.h include/StrixHdrToneMap.h include/StrixPqMath109.h include/StrixPqPipe109.h include/StrixPipeColor.h include/StrixPipeColorTables.h include/strix_pipe_color_abi.h
+	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BIN): $(OBJS) Info.plist
@@ -45,4 +46,4 @@ $(BIN): $(OBJS) Info.plist
 	codesign --force --sign - $(BUNDLE)
 
 clean:
-	@if [ -d build ]; then mv build "$(HOME)/.Trash/strixfb_build_$$(date +%s)"; fi
+	@if [ -d "$(BUILD_DIR)" ]; then mv "$(BUILD_DIR)" "$(HOME)/.Trash/strixfb_build_$$(date +%s)"; fi

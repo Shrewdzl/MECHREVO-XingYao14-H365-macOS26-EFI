@@ -89,8 +89,8 @@ if [ "${CHIP}" = "strix-point" ]; then
             TMR_OFF=$((KEXT_TMR_OFF))
         elif [ $((FB_SIZE)) -ge $((0x40000000)) ]; then
             TMR_OFF=$((FB_SIZE - 0x20000000))
-        elif [ $((FB_SIZE)) -gt $((TMR_SIZE)) ]; then
-            TMR_OFF=$(( (FB_SIZE - TMR_SIZE) & ~0xFFFFF ))
+        elif [ $((FB_SIZE)) -gt $((TMR_SIZE + 0x200000)) ]; then
+            TMR_OFF=$(( (FB_SIZE - 0x200000 - TMR_SIZE) & ~0x1FFFFF ))
         fi
         [ $((TMR_OFF + TMR_SIZE)) -le $((FB_SIZE)) ] && [ $((TMR_OFF)) -ge $((0x08000000)) ] || die "TMR does not fit VRAM"
         TMR_MC=$((FB_MC + TMR_OFF))

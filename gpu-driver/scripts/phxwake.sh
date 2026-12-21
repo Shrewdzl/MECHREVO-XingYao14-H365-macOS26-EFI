@@ -87,7 +87,7 @@ if [ "${need_legacy}" -eq 1 ]; then
 fi
 
 sysctl -w debug.phxbos_flush=0 >/dev/null 2>&1 || true
-if [ -x "${GPU_HOME}/phxctl/phxhdmi" ] && [ ! -e "${GPU_HOME}/phxhdmi-off" ] && ! sysctl -n kern.bootargs 2>/dev/null | grep -qw -- '-strixnoext'; then
+if [ -x "${GPU_HOME}/phxctl/phxhdmi" ] && { [ -e "${GPU_HOME}/phxhdmi-on" ] || [ "${PHX_ENABLE_HDMI:-0}" = "1" ]; } && [ ! -e "${GPU_HOME}/phxhdmi-off" ] && ! sysctl -n kern.bootargs 2>/dev/null | grep -qw -- '-strixnoext'; then
     "${GPU_HOME}/phxctl/phxhdmi" pause >/dev/null 2>&1 || true
 fi
 sysctl -w debug.phxfb_wake=1 >/dev/null 2>&1 || true
@@ -289,7 +289,7 @@ if [ -x "${GPU_HOME}/phxgcg/phxgcg.sh" ] && [ ! -e "${GPU_HOME}/phxgcg-off" ]; t
     echo "phxgcg scheduled in background"
 fi
 
-if [ -x "${GPU_HOME}/phxctl/phxhdmi" ] && [ ! -e "${GPU_HOME}/phxhdmi-off" ] && ! sysctl -n kern.bootargs 2>/dev/null | grep -qw -- '-strixnoext'; then
+if [ -x "${GPU_HOME}/phxctl/phxhdmi" ] && { [ -e "${GPU_HOME}/phxhdmi-on" ] || [ "${PHX_ENABLE_HDMI:-0}" = "1" ]; } && [ ! -e "${GPU_HOME}/phxhdmi-off" ] && ! sysctl -n kern.bootargs 2>/dev/null | grep -qw -- '-strixnoext'; then
     mkdir -p "${GPU_HOME}/logs"
     (
         renice -n -10 $$ >/dev/null 2>&1 || true

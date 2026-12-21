@@ -6,7 +6,7 @@ English | [简体中文](README_CN.md)
 |---|---|
 | Upstream | [acidanthera/AppleALC](https://github.com/acidanthera/AppleALC) @ `c44a22f` |
 | License | BSD-3-Clause (see `LICENSE`) |
-| Patch | `applealc_1d05e004_r152.patch` |
+| Patch | `applealc_1d05e004.patch` |
 
 Use this patch **only** for Realtek ALC256 with subsystem ID `1D05:E004` on the AMD FCH audio controller (`1022:15e3`). Other machines should use stock AppleALC.
 
@@ -21,7 +21,7 @@ Use this patch **only** for Realtek ALC256 with subsystem ID `1D05:E004` on the 
 git clone https://github.com/acidanthera/AppleALC.git
 cd AppleALC
 git checkout c44a22f
-git apply /path/to/applealc_1d05e004_r152.patch
+git apply /path/to/applealc_1d05e004.patch
 git clone https://github.com/acidanthera/MacKernelSDK.git
 # place a Lilu.kext (with Contents/Resources/Headers) at ./Lilu.kext
 xcodebuild -configuration Release
